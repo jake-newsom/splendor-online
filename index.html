@@ -1,0 +1,3743 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Splendor — Renaissance Gem Merchants (Local &amp; Online P2P)</title>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+  :root {
+    --bg-deep: #130e0b;
+    --felt: #1c2a22;
+    --felt-dark: #111b15;
+    --panel: rgba(24, 19, 16, 0.9);
+    --panel-border: rgba(212, 175, 95, 0.34);
+    --gold: #e4bc5e;
+    --gold-bright: #fae08c;
+    --text: #f3ead8;
+    --muted: #b7aa93;
+    --green-ok: #4ade80;
+    --amber-ok: #fbbf24;
+    --danger: #f87171;
+
+    --c-white: #f1f5f9;
+    --c-blue: #2563eb;
+    --c-green: #16a34a;
+    --c-red: #dc2626;
+    --c-black: #27272a;
+    --c-gold: #eab308;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+
+  html, body {
+    height: 100%;
+    font-family: "Palatino Linotype", "Book Antiqua", Georgia, serif;
+    background: radial-gradient(circle at 50% 35%, #263b30 0%, #16231c 55%, #0d120f 100%);
+    color: var(--text);
+  }
+
+  body {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  @media (max-width: 1120px), (max-height: 700px) {
+    body { overflow-y: auto; height: auto; min-height: 100vh; }
+  }
+
+  button, input {
+    font-family: inherit;
+    outline: none;
+  }
+
+  button { cursor: pointer; border: none; }
+
+  /* Top Bar */
+  .topbar {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 16px;
+    background: linear-gradient(180deg, rgba(20,15,12,0.97), rgba(20,15,12,0.88));
+    border-bottom: 1px solid var(--panel-border);
+    box-shadow: 0 3px 14px rgba(0,0,0,0.45);
+    gap: 10px;
+    flex-wrap: wrap;
+    z-index: 20;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .brand-title {
+    font-size: 1.32rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    font-weight: 700;
+    background: linear-gradient(180deg, #fff3c4 0%, #d9a94b 60%, #9f7122 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .badge-pill {
+    font-size: 0.73rem;
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: rgba(228, 188, 94, 0.14);
+    border: 1px solid rgba(228, 188, 94, 0.4);
+    color: var(--gold-bright);
+    letter-spacing: 0.04em;
+  }
+
+  .badge-pill.net-pill {
+    background: rgba(37, 99, 235, 0.2);
+    border-color: rgba(96, 165, 250, 0.55);
+    color: #bfdbfe;
+  }
+
+  .badge-pill.net-pill.warn {
+    background: rgba(234, 179, 8, 0.22);
+    border-color: #facc15;
+    color: #fef08a;
+  }
+
+  .badge-pill.final-round {
+    background: rgba(220, 38, 38, 0.25);
+    border-color: #ef4444;
+    color: #fecaca;
+    animation: pulseGlow 1.5s infinite;
+  }
+
+  @keyframes pulseGlow {
+    0%, 100% { box-shadow: 0 0 0 rgba(239,68,68,0); }
+    50% { box-shadow: 0 0 14px rgba(239,68,68,0.6); }
+  }
+
+  .top-actions {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: wrap;
+  }
+
+  .btn-ornate {
+    padding: 5px 12px;
+    border-radius: 6px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text);
+    background: linear-gradient(180deg, #352920, #221913);
+    border: 1px solid var(--panel-border);
+    transition: all 0.15s ease;
+  }
+
+  .btn-ornate:hover:not(:disabled) {
+    border-color: var(--gold-bright);
+    transform: translateY(-1px);
+    box-shadow: 0 3px 10px rgba(0,0,0,0.4);
+  }
+
+  .btn-ornate.primary {
+    background: linear-gradient(180deg, #d7ab4e, #9e7322);
+    color: #19120a;
+    border-color: #fae08c;
+    font-weight: 700;
+  }
+
+  .btn-ornate.danger {
+    background: linear-gradient(180deg, #7f1d1d, #450a0a);
+    border-color: #f87171;
+    color: #fee2e2;
+  }
+
+  .btn-ornate:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  /* Toast Banner */
+  .toast-container {
+    position: fixed;
+    top: 52px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 1200;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    pointer-events: none;
+  }
+
+  .toast-msg {
+    background: rgba(20, 15, 12, 0.96);
+    border: 1px solid var(--gold-bright);
+    color: var(--text);
+    padding: 7px 15px;
+    border-radius: 8px;
+    font-size: 0.82rem;
+    box-shadow: 0 8px 22px rgba(0,0,0,0.65);
+    animation: fadeSlide 0.22s ease;
+  }
+
+  @keyframes fadeSlide {
+    from { opacity: 0; transform: translateY(-8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Zero-Scroll 100vh Main Table Grid */
+  .table-layout {
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    max-width: 1520px;
+    margin: 0 auto;
+    padding: 8px 12px 10px;
+    display: grid;
+    grid-template-columns: 290px minmax(0, 1fr) 305px;
+    gap: 10px;
+  }
+
+  @media (max-width: 1120px), (max-height: 700px) {
+    .table-layout {
+      grid-template-columns: 1fr;
+      height: auto;
+    }
+  }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 10px;
+    padding: 8px 10px;
+    box-shadow: 0 8px 22px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.06);
+  }
+
+  .section-label {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.11em;
+    color: var(--gold);
+    margin-bottom: 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid rgba(212,175,95,0.18);
+    padding-bottom: 3px;
+    gap: 6px;
+  }
+
+  /* Columns */
+  .left-col, .center-col, .right-col {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 0;
+  }
+
+  .opponents-panel {
+    flex: 0 1 auto;
+    overflow-y: auto;
+  }
+
+  .ledger-panel {
+    flex: 1 1 auto;
+    min-height: 90px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .log-box {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    font-size: 0.74rem;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding-right: 3px;
+  }
+
+  .log-entry {
+    padding: 3px 6px;
+    border-radius: 4px;
+    background: rgba(255,255,255,0.04);
+    border-left: 2px solid var(--gold);
+    line-height: 1.3;
+  }
+
+  /* Opponent Cards */
+  .player-card {
+    background: linear-gradient(160deg, rgba(36,29,24,0.94), rgba(20,16,13,0.95));
+    border: 1px solid rgba(212,175,95,0.24);
+    border-radius: 8px;
+    padding: 7px 9px;
+    margin-bottom: 7px;
+    position: relative;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  .player-card:last-child { margin-bottom: 0; }
+
+  .player-card.active-turn {
+    border-color: var(--gold-bright);
+    box-shadow: 0 0 14px rgba(228, 188, 94, 0.3);
+  }
+
+  .player-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 5px;
+    gap: 4px;
+  }
+
+  .player-name {
+    font-weight: 700;
+    font-size: 0.88rem;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+
+  .conn-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+  .conn-dot.online { background: #4ade80; box-shadow: 0 0 6px #4ade80; }
+  .conn-dot.offline { background: #f87171; box-shadow: 0 0 6px #f87171; }
+  .conn-dot.bot { background: #93c5fd; }
+
+  .persona-tag {
+    font-size: 0.65rem;
+    color: var(--muted);
+    font-style: italic;
+  }
+
+  .vp-badge {
+    display: flex;
+    align-items: baseline;
+    gap: 3px;
+    background: rgba(228,188,94,0.15);
+    border: 1px solid rgba(228,188,94,0.45);
+    padding: 1px 8px;
+    border-radius: 999px;
+    color: var(--gold-bright);
+    font-weight: 700;
+    font-size: 0.92rem;
+    white-space: nowrap;
+  }
+
+  .vp-badge span {
+    font-size: 0.62rem;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  /* Opponent & Human Mini/Tableau Chip Stacks (Colored Circle ONLY when tokens > 0) */
+  .mini-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 4px;
+    margin-bottom: 5px;
+  }
+
+  .mini-stat {
+    border-radius: 6px;
+    padding: 3px 2px 4px;
+    background: rgba(0,0,0,0.25);
+    border: 1px solid rgba(255,255,255,0.1);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    min-height: 48px;
+  }
+
+  .mini-stat .bonus-box {
+    font-family: system-ui, -apple-system, sans-serif;
+    font-weight: 800;
+    font-size: 0.74rem;
+    width: 24px;
+    height: 19px;
+    border-radius: 3px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgba(255,255,255,0.45);
+  }
+
+  .held-chip-slot {
+    height: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .held-gem-circle {
+    width: 21px;
+    height: 21px;
+    border-radius: 50%;
+    font-family: system-ui, -apple-system, sans-serif;
+    font-weight: 800;
+    font-size: 0.72rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1.5px solid rgba(255,255,255,0.82);
+    box-shadow: 0 2px 4px rgba(0,0,0,0.65);
+  }
+
+  .held-gem-circle.stacked {
+    box-shadow: 0 2px 0 rgba(255,255,255,0.45), 0 4px 6px rgba(0,0,0,0.75);
+  }
+
+  .held-gem-circle.large {
+    width: 28px;
+    height: 28px;
+    font-size: 0.84rem;
+    border-width: 2px;
+  }
+
+  .held-gem-circle.large.stacked {
+    box-shadow: 0 3px 0 rgba(255,255,255,0.45), 0 6px 9px rgba(0,0,0,0.75);
+  }
+
+  .player-footer-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.7rem;
+    color: var(--muted);
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+
+  .bot-reserves {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+  }
+
+  .res-mini-card {
+    width: 20px;
+    height: 27px;
+    border-radius: 4px;
+    border: 1px solid rgba(255,255,255,0.38);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.63rem;
+    font-weight: 700;
+    position: relative;
+  }
+
+  .res-mini-card.tier-1 { background: linear-gradient(145deg, #1b5e3a, #0e331f); }
+  .res-mini-card.tier-2 { background: linear-gradient(145deg, #9a6b16, #573b08); }
+  .res-mini-card.tier-3 { background: linear-gradient(145deg, #1e428a, #0f214a); }
+
+  .res-mini-card.inspectable {
+    cursor: pointer;
+    box-shadow: 0 0 6px rgba(250, 224, 140, 0.45);
+    border-color: var(--gold-bright);
+  }
+
+  .hover-card-tooltip {
+    position: fixed;
+    z-index: 1050;
+    pointer-events: none;
+    display: none;
+    filter: drop-shadow(0 12px 24px rgba(0,0,0,0.78));
+  }
+
+  /* Center Column: Nobles + Market + Gem Bank fit cleanly in 100vh */
+  .nobles-panel { flex: 0 0 auto; }
+  .market-panel {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .bank-bar { flex: 0 0 auto; display: flex; flex-direction: column; gap: 6px; }
+
+  .nobles-row {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .noble-tile {
+    width: 108px;
+    height: 92px;
+    border-radius: 9px;
+    position: relative;
+    overflow: hidden;
+    border: 2px solid #c9a048;
+    background:
+      radial-gradient(circle at 65% 30%, rgba(235,196,110,0.28), transparent 65%),
+      linear-gradient(145deg, #3b281e 0%, #211510 100%);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.5), inset 0 0 12px rgba(228,188,94,0.18);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 5px 6px;
+    transition: transform 0.16s, border-color 0.16s;
+  }
+
+  .noble-tile.close-claim {
+    border-color: var(--gold-bright);
+    box-shadow: 0 0 13px rgba(250, 224, 140, 0.38);
+  }
+
+  .noble-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .noble-vp {
+    font-size: 1.15rem;
+    font-weight: 800;
+    color: #fff6d6;
+    line-height: 1;
+    background: rgba(15,10,8,0.68);
+    padding: 2px 6px;
+    border-radius: 5px;
+    border: 1px solid rgba(228,188,94,0.45);
+  }
+
+  .noble-name {
+    font-size: 0.62rem;
+    text-align: right;
+    color: #ead8b1;
+    line-height: 1.1;
+    max-width: 68px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .noble-reqs {
+    display: flex;
+    gap: 5px;
+    align-items: center;
+  }
+
+  /* Enlarged Noble Requirement Pips */
+  .noble-req-pip {
+    width: 27px;
+    height: 30px;
+    border-radius: 5px;
+    font-family: system-ui, -apple-system, sans-serif;
+    font-weight: 900;
+    font-size: 0.92rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1.5px solid rgba(255,255,255,0.75);
+    box-shadow: 0 2px 4px rgba(0,0,0,0.55);
+  }
+
+  .noble-req-pip.met {
+    outline: 2px solid var(--green-ok);
+    outline-offset: 1px;
+  }
+
+  /* 3x4 Card Market */
+  .market-rows {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: grid;
+    grid-template-rows: repeat(3, minmax(108px, 1fr));
+    gap: 8px;
+  }
+
+  .market-row {
+    display: grid;
+    grid-template-columns: 94px repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    align-items: stretch;
+    min-height: 0;
+  }
+
+  @media (max-width: 680px) {
+    .market-rows { display: flex; flex-direction: column; }
+    .market-row { grid-template-columns: repeat(2, 1fr); }
+    .dev-card, .deck-card, .empty-slot { height: 132px !important; }
+  }
+
+  .deck-card {
+    height: 100%;
+    min-height: 108px;
+    border-radius: 9px;
+    border: 2px solid rgba(235, 204, 130, 0.5);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: 9px 6px;
+    cursor: pointer;
+    position: relative;
+    box-shadow: 0 4px 0 rgba(0,0,0,0.45), 0 6px 12px rgba(0,0,0,0.5);
+    transition: transform 0.15s, border-color 0.15s;
+  }
+
+  .deck-card:hover:not(.empty) {
+    transform: translateY(-2px);
+    border-color: var(--gold-bright);
+  }
+
+  .deck-card.tier-3 {
+    background:
+      radial-gradient(circle at 50% 38%, rgba(96,165,250,0.28), transparent 70%),
+      repeating-linear-gradient(45deg, rgba(255,255,255,0.03) 0 6px, transparent 6px 12px),
+      linear-gradient(160deg, #1d3c78, #0e1e40);
+  }
+  .deck-card.tier-2 {
+    background:
+      radial-gradient(circle at 50% 38%, rgba(251,191,36,0.28), transparent 70%),
+      repeating-linear-gradient(45deg, rgba(255,255,255,0.03) 0 6px, transparent 6px 12px),
+      linear-gradient(160deg, #8e5f14, #482e07);
+  }
+  .deck-card.tier-1 {
+    background:
+      radial-gradient(circle at 50% 38%, rgba(74,222,128,0.24), transparent 70%),
+      repeating-linear-gradient(45deg, rgba(255,255,255,0.03) 0 6px, transparent 6px 12px),
+      linear-gradient(160deg, #1b5c37, #0c2b19);
+  }
+
+  .deck-card.empty {
+    opacity: 0.28;
+    cursor: default;
+    box-shadow: none;
+  }
+
+  .deck-tier-title {
+    font-size: 0.68rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #f6e7c1;
+  }
+
+  .deck-dots { display: flex; gap: 4px; }
+  .deck-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--gold-bright);
+    box-shadow: 0 0 6px rgba(250,224,140,0.6);
+  }
+
+  .deck-count {
+    font-family: system-ui, sans-serif;
+    font-size: 0.7rem;
+    color: #e2d6be;
+    background: rgba(0,0,0,0.45);
+    padding: 2px 7px;
+    border-radius: 999px;
+  }
+
+  /* Development Card (No bottom-right text overlap, Enlarged Cost Circles, Pearlescent Diamond) */
+  .dev-card {
+    height: 100%;
+    min-height: 108px;
+    border-radius: 9px;
+    position: relative;
+    overflow: hidden;
+    border: 2px solid rgba(255,255,255,0.26);
+    box-shadow: 0 5px 12px rgba(0,0,0,0.5);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    cursor: pointer;
+    transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+  }
+
+  .dev-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 18px rgba(0,0,0,0.65);
+    border-color: #fff;
+  }
+
+  .dev-card.can-buy-direct {
+    border-color: var(--green-ok);
+    box-shadow: 0 0 13px rgba(74, 222, 128, 0.36), 0 5px 12px rgba(0,0,0,0.5);
+  }
+
+  .dev-card.can-buy-gold {
+    border-color: var(--amber-ok);
+    box-shadow: 0 0 12px rgba(251, 191, 36, 0.32), 0 5px 12px rgba(0,0,0,0.5);
+  }
+
+  .card-header {
+    background: linear-gradient(180deg, rgba(255,252,242,0.94), rgba(242,233,212,0.86));
+    padding: 3px 7px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid rgba(0,0,0,0.18);
+  }
+
+  .card-vp {
+    font-size: 1.25rem;
+    font-weight: 900;
+    color: #1c1613;
+    line-height: 1;
+    min-width: 16px;
+  }
+
+  .card-gem-icon {
+    width: 24px;
+    height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    filter: drop-shadow(0 1px 2px rgba(0,0,0,0.35));
+  }
+
+  .card-costs {
+    padding: 5px 6px;
+    display: flex;
+    flex-direction: column-reverse;
+    flex-wrap: wrap-reverse;
+    gap: 4px;
+    max-height: calc(100% - 32px);
+    align-content: flex-start;
+  }
+
+  /* Enlarged Cost Badges */
+  .cost-pip {
+    width: 27px;
+    height: 27px;
+    border-radius: 50%;
+    font-family: system-ui, -apple-system, sans-serif;
+    font-weight: 900;
+    font-size: 0.9rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid rgba(255,255,255,0.88);
+    box-shadow: 0 2px 5px rgba(0,0,0,0.65);
+  }
+
+  .empty-slot {
+    height: 100%;
+    min-height: 108px;
+    border-radius: 9px;
+    border: 1px dashed rgba(212,175,95,0.22);
+    background: rgba(0,0,0,0.18);
+  }
+
+  /* Distinct Pearlescent Alabaster Diamond vs Obsidian Onyx Themes */
+  .theme-white {
+    background:
+      radial-gradient(circle at 75% 40%, rgba(255,255,255,0.95), rgba(241,245,249,0.5) 55%, transparent 75%),
+      linear-gradient(155deg, #f8fafc 0%, #e2e8f0 52%, #cbd5e1 100%);
+    border-color: rgba(148, 163, 184, 0.75);
+  }
+  .theme-white .card-header {
+    background: linear-gradient(180deg, #ffffff, #e2e8f0);
+    border-bottom: 1px solid rgba(100,116,139,0.3);
+  }
+  .theme-white .cost-pip.gem-bg-white {
+    border-color: #334155;
+  }
+
+  .theme-blue {
+    background:
+      radial-gradient(circle at 75% 45%, rgba(96,165,250,0.32), transparent 60%),
+      linear-gradient(155deg, #1d4ed8 0%, #102a5c 60%, #09152e 100%);
+  }
+  .theme-green {
+    background:
+      radial-gradient(circle at 75% 45%, rgba(74,222,128,0.28), transparent 60%),
+      linear-gradient(155deg, #17633a 0%, #0e3b22 60%, #071f12 100%);
+  }
+  .theme-red {
+    background:
+      radial-gradient(circle at 75% 45%, rgba(248,113,113,0.3), transparent 60%),
+      linear-gradient(155deg, #7f1d24 0%, #480f14 60%, #26070a 100%);
+  }
+  .theme-black {
+    background:
+      radial-gradient(circle at 75% 45%, rgba(113,113,122,0.18), transparent 60%),
+      linear-gradient(155deg, #272224 0%, #141112 60%, #070606 100%);
+  }
+
+  /* Gem Color Utilities */
+  .gem-bg-white { background: #f8fafc; color: #0f172a; }
+  .gem-bg-blue  { background: #1d4ed8; color: #ffffff; }
+  .gem-bg-green { background: #15803d; color: #ffffff; }
+  .gem-bg-red   { background: #b91c1c; color: #ffffff; }
+  .gem-bg-black { background: #18181b; color: #f4f4f5; }
+  .gem-bg-gold  { background: #eab308; color: #1c1917; }
+
+  /* Royal Gem Bank */
+  .chips-row {
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .poker-chip {
+    width: 54px;
+    height: 54px;
+    border-radius: 50%;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform 0.14s, box-shadow 0.14s, opacity 0.14s;
+    box-shadow: 0 4px 0 rgba(0,0,0,0.5), 0 6px 11px rgba(0,0,0,0.55);
+  }
+
+  .poker-chip:hover:not(.disabled) {
+    transform: translateY(-2px) scale(1.04);
+  }
+
+  .poker-chip.disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+
+  .poker-chip.selected-chip {
+    outline: 3px solid var(--gold-bright);
+    outline-offset: 2px;
+    transform: translateY(-3px);
+  }
+
+  .chip-white { background: repeating-conic-gradient(#f1f5f9 0 18deg, #94a3b8 18deg 30deg); }
+  .chip-blue  { background: repeating-conic-gradient(#2563eb 0 18deg, #dbeafe 18deg 30deg); }
+  .chip-green { background: repeating-conic-gradient(#16a34a 0 18deg, #dcfce7 18deg 30deg); }
+  .chip-red   { background: repeating-conic-gradient(#dc2626 0 18deg, #fee2e2 18deg 30deg); }
+  .chip-black { background: repeating-conic-gradient(#27272a 0 18deg, #d4d4d8 18deg 30deg); }
+  .chip-gold  { background: repeating-conic-gradient(#eab308 0 18deg, #fef08a 18deg 30deg); cursor: default; }
+
+  .chip-inner {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #2e2925, #14110f);
+    border: 2px solid rgba(255,255,255,0.45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .chip-count-badge {
+    position: absolute;
+    bottom: -4px;
+    right: -4px;
+    background: #14110f;
+    color: #fff;
+    border: 1.5px solid var(--gold);
+    border-radius: 999px;
+    font-family: system-ui, sans-serif;
+    font-size: 0.7rem;
+    font-weight: 800;
+    min-width: 20px;
+    height: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 4px;
+  }
+
+  .chip-staged-badge {
+    position: absolute;
+    top: -5px;
+    left: -4px;
+    background: var(--green-ok);
+    color: #062814;
+    border-radius: 999px;
+    font-family: system-ui, sans-serif;
+    font-size: 0.68rem;
+    font-weight: 900;
+    padding: 1px 5px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.6);
+  }
+
+  .staging-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: rgba(0,0,0,0.32);
+    border: 1px solid rgba(212,175,95,0.22);
+    padding: 6px 10px;
+    border-radius: 7px;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .staging-text {
+    font-size: 0.78rem;
+    color: var(--text);
+  }
+
+  /* Right Column: Local Player Guild Tableau */
+  .human-panel {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .tableau-columns {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 5px;
+    margin: 6px 0 8px;
+  }
+
+  .tableau-col {
+    border-radius: 8px;
+    padding: 6px 3px 8px;
+    background: rgba(0,0,0,0.28);
+    border: 1px solid rgba(255,255,255,0.12);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 7px;
+    min-height: 82px;
+  }
+
+  .tableau-bonus-card {
+    width: 33px;
+    height: 39px;
+    border-radius: 5px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-family: system-ui, sans-serif;
+    font-weight: 800;
+    font-size: 0.88rem;
+    border: 1.5px solid rgba(255,255,255,0.65);
+    box-shadow: 0 3px 6px rgba(0,0,0,0.45);
+  }
+
+  .tableau-bonus-card small {
+    font-size: 0.5rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    opacity: 0.85;
+  }
+
+  .reserved-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 7px;
+    margin-top: 4px;
+  }
+
+  .reserved-empty {
+    height: 126px;
+    border-radius: 8px;
+    border: 1px dashed rgba(212,175,95,0.25);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.7rem;
+    color: rgba(255,255,255,0.3);
+    text-align: center;
+    padding: 4px;
+  }
+
+  .reserved-grid .dev-card {
+    height: 126px;
+  }
+
+  /* Modals & Main Menu Lobby */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(7, 6, 5, 0.8);
+    backdrop-filter: blur(3px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 900;
+    padding: 14px;
+  }
+
+  .modal-backdrop.open { display: flex; }
+
+  .modal-box {
+    background: linear-gradient(165deg, #241c17, #15100d);
+    border: 1.5px solid var(--gold);
+    border-radius: 13px;
+    max-width: 580px;
+    width: 100%;
+    padding: 18px 20px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.85);
+    color: var(--text);
+    max-height: 92vh;
+    overflow-y: auto;
+  }
+
+  .modal-title {
+    font-size: 1.2rem;
+    color: var(--gold-bright);
+    margin-bottom: 10px;
+    border-bottom: 1px solid rgba(212,175,95,0.28);
+    padding-bottom: 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .form-row { margin-bottom: 12px; }
+
+  .form-row label {
+    display: block;
+    font-size: 0.76rem;
+    color: var(--gold);
+    margin-bottom: 5px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .text-input {
+    width: 100%;
+    padding: 8px 11px;
+    border-radius: 7px;
+    background: rgba(0,0,0,0.45);
+    border: 1px solid rgba(212,175,95,0.38);
+    color: var(--text);
+    font-size: 0.92rem;
+  }
+
+  .text-input:focus { border-color: var(--gold-bright); }
+
+  .seg-group { display: flex; gap: 7px; flex-wrap: wrap; }
+
+  .seg-btn {
+    flex: 1;
+    min-width: 90px;
+    padding: 7px 10px;
+    border-radius: 7px;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(212,175,95,0.26);
+    color: var(--text);
+    font-size: 0.82rem;
+    text-align: center;
+  }
+
+  .seg-btn.active {
+    background: rgba(228,188,94,0.22);
+    border-color: var(--gold-bright);
+    color: var(--gold-bright);
+    font-weight: 700;
+  }
+
+  .room-code-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: rgba(0,0,0,0.42);
+    border: 1.5px dashed var(--gold);
+    border-radius: 9px;
+    padding: 10px 14px;
+    margin-bottom: 12px;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .room-code-digits {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 1.55rem;
+    font-weight: 900;
+    letter-spacing: 0.18em;
+    color: var(--gold-bright);
+  }
+
+  .seat-list {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    margin-bottom: 12px;
+  }
+
+  .seat-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 11px;
+    border-radius: 8px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(212,175,95,0.22);
+    font-size: 0.86rem;
+  }
+
+  .card-action-preview {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    margin: 12px 0 14px;
+    flex-wrap: wrap;
+  }
+
+  .card-action-preview .dev-card {
+    width: 128px;
+    height: 152px;
+    cursor: default;
+  }
+
+  .card-action-preview .dev-card:hover { transform: none; }
+
+  .spend-breakdown { flex: 1; font-size: 0.85rem; line-height: 1.5; }
+
+  .modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 12px;
+    flex-wrap: wrap;
+  }
+
+  .discard-tokens-grid {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin: 14px 0;
+  }
+
+  .standings-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 10px 0;
+    font-size: 0.86rem;
+  }
+
+  .standings-table th, .standings-table td {
+    padding: 7px 9px;
+    border-bottom: 1px solid rgba(212,175,95,0.2);
+    text-align: left;
+  }
+
+  .standings-table th {
+    color: var(--gold);
+    font-size: 0.74rem;
+    text-transform: uppercase;
+  }
+
+  .rules-list {
+    font-size: 0.83rem;
+    line-height: 1.5;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    color: #e7decb;
+  }
+
+  /* Board Flying Animation Layer */
+  #fxLayer {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 1100;
+    overflow: hidden;
+  }
+
+  .fx-gem {
+    position: fixed;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid #fff;
+    box-shadow: 0 6px 16px rgba(0,0,0,0.7);
+    transition: transform 0.56s cubic-bezier(0.22, 0.9, 0.32, 1), opacity 0.56s ease;
+    will-change: transform, opacity;
+  }
+
+  .fx-card {
+    position: fixed;
+    width: 96px;
+    height: 120px;
+    border-radius: 9px;
+    box-shadow: 0 16px 32px rgba(0,0,0,0.8);
+    transition: transform 0.65s cubic-bezier(0.2, 0.85, 0.28, 1), opacity 0.65s ease;
+    transform-style: preserve-3d;
+    will-change: transform, opacity;
+  }
+</style>
+</head>
+<body>
+
+<div id="fxLayer"></div>
+<div class="toast-container" id="toastContainer"></div>
+<div class="hover-card-tooltip" id="hoverCardTooltip"></div>
+
+<!-- Top Header -->
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-title">Splendor</div>
+    <span class="badge-pill" id="roundBadge">Round 1</span>
+    <span class="badge-pill" id="modeBadge">Local • 2 Bots</span>
+    <span class="badge-pill net-pill" id="netStatusBadge" style="display:none;">Offline</span>
+    <span class="badge-pill final-round" id="finalRoundBadge" style="display:none;">Final Round! (15+ VP)</span>
+  </div>
+  <div class="top-actions">
+    <button class="btn-ornate" id="copyRoomTopBtn" style="display:none;" title="Copy Invite URL">🔗 Invite Link</button>
+    <button class="btn-ornate" id="soundToggleBtn">🔊 Sound: On</button>
+    <button class="btn-ornate" id="rulesBtn">📜 Rules</button>
+    <button class="btn-ornate primary" id="menuBtn">⚙️ Menu / Online</button>
+  </div>
+</header>
+
+<!-- Main Zero-Scroll 3-Column Table -->
+<main class="table-layout">
+  <!-- Left Column: Opponents & Ledger -->
+  <section class="left-col">
+    <div class="panel opponents-panel">
+      <div class="section-label">
+        <span>Rival Merchants</span>
+        <span id="hoverRuleLabel" style="font-size:0.65rem; color:var(--muted);">Hover Reserve: Off</span>
+      </div>
+      <div id="opponentsContainer"></div>
+    </div>
+
+    <div class="panel ledger-panel">
+      <div class="section-label">
+        <span>Merchant Ledger</span>
+        <span id="turnStatusLabel">Your Turn</span>
+      </div>
+      <div class="log-box" id="logContainer"></div>
+    </div>
+  </section>
+
+  <!-- Center Column: Nobles, 3x4 Market, Royal Gem Bank -->
+  <section class="center-col">
+    <div class="panel nobles-panel">
+      <div class="section-label">
+        <span>Renaissance Nobles (3 VP • Auto-visit at end of turn)</span>
+        <span id="nobleCountLabel"></span>
+      </div>
+      <div class="nobles-row" id="noblesContainer"></div>
+    </div>
+
+    <div class="panel market-panel">
+      <div class="section-label">
+        <span>Development Market (Click card to Buy/Reserve • Click deck to Blind-Reserve)</span>
+        <span style="font-size:0.66rem; color:var(--muted);">🟢 Affordable &nbsp; 🟡 Uses Gold</span>
+      </div>
+      <div class="market-rows" id="marketContainer"></div>
+    </div>
+
+    <div class="panel bank-bar">
+      <div class="section-label">
+        <span>Royal Gem Bank (3 different colors OR 2 same if stack ≥ 4)</span>
+        <span id="bankHintLabel" style="font-size:0.66rem; color:var(--muted);">Click chips to stage</span>
+      </div>
+      <div class="chips-row" id="bankChipsContainer"></div>
+      <div class="staging-controls">
+        <div class="staging-text" id="stagingStatusText">Select gem chips above, or click a card/deck to buy or reserve.</div>
+        <div style="display:flex; gap:6px;">
+          <button class="btn-ornate" id="clearGemsBtn" disabled>Undo</button>
+          <button class="btn-ornate primary" id="confirmGemsBtn" disabled>Take Gems</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Right Column: Local Player Guild Tableau -->
+  <section class="right-col">
+    <div class="panel human-panel" id="humanPanel">
+      <div>
+        <div class="player-header">
+          <div class="player-name">
+            <span id="humanCrown"></span>
+            <span id="humanNameLabel">You (Guild Master)</span>
+          </div>
+          <div class="vp-badge" id="humanVpBadge">0 <span>VP</span></div>
+        </div>
+
+        <div class="section-label" style="margin-top:4px;">
+          <span>Discounts &amp; Collected Gems</span>
+          <span id="humanTokenTotal">0 / 10 Gems</span>
+        </div>
+
+        <div class="tableau-columns" id="humanTableauCols"></div>
+
+        <div id="humanNoblesRow" style="font-size:0.73rem; color:var(--gold-bright); min-height:16px; margin-bottom:4px;"></div>
+      </div>
+
+      <div>
+        <div class="section-label">
+          <span>Your Reserved Cards</span>
+          <span id="humanReserveCount">0 / 3</span>
+        </div>
+        <div class="reserved-grid" id="humanReservedContainer"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- Modal: Main Menu & Online P2P Lobby -->
+<div class="modal-backdrop" id="menuModal">
+  <div class="modal-box">
+    <div class="modal-title">
+      <span>Splendor — Game Setup &amp; Online Lobby</span>
+      <button class="btn-ornate" id="closeMenuModalBtn" style="padding:2px 9px; font-size:0.76rem;">✕</button>
+    </div>
+
+    <div class="form-row">
+      <label>Your Merchant Name</label>
+      <input type="text" id="playerNameInput" class="text-input" maxlength="18" value="Guild Master" placeholder="Enter your display name" />
+    </div>
+
+    <div class="form-row">
+      <label>Game Mode</label>
+      <div class="seg-group" id="modeTabGroup">
+        <button class="seg-btn active" data-tab="local">Local vs. Bots</button>
+        <button class="seg-btn" data-tab="host">Create Online Room</button>
+        <button class="seg-btn" data-tab="join">Join Online Room</button>
+      </div>
+    </div>
+
+    <!-- Tab 1: Local vs Bots -->
+    <div id="tabLocalSection">
+      <div class="form-row">
+        <label>Bot Opponents</label>
+        <div class="seg-group" id="botCountGroup">
+          <button class="seg-btn" data-bots="1">1 Bot (2P)</button>
+          <button class="seg-btn active" data-bots="2">2 Bots (3P)</button>
+          <button class="seg-btn" data-bots="3">3 Bots (4P)</button>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <label>Bot Difficulty</label>
+        <div class="seg-group" id="diffGroup">
+          <button class="seg-btn" data-diff="easy">Easy</button>
+          <button class="seg-btn active" data-diff="standard">Standard</button>
+          <button class="seg-btn" data-diff="hard">Hard</button>
+        </div>
+      </div>
+
+      <div class="form-row" id="localHoverRow">
+        <label>Hover Inspection of Publicly Reserved Cards</label>
+        <div class="seg-group" id="localHoverGroup">
+          <button class="seg-btn active" data-hover="off">Off (Strict)</button>
+          <button class="seg-btn" data-hover="on">Allow Hover</button>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn-ornate primary" id="startLocalBtn">Deal Local Table</button>
+      </div>
+    </div>
+
+    <!-- Tab 2: Host Online Room -->
+    <div id="tabHostSection" style="display:none;">
+      <div id="hostPreCreateBox">
+        <p style="font-size:0.83rem; color:var(--muted); margin-bottom:11px;">
+          Host a peer-to-peer online table using a 5-character room code. Your browser acts as the authoritative table dealer—no external account or server needed.
+        </p>
+        <div class="modal-actions">
+          <button class="btn-ornate primary" id="createRoomBtn">Open Online Room</button>
+        </div>
+      </div>
+
+      <div id="hostLobbyBox" style="display:none;">
+        <div class="room-code-banner">
+          <div>
+            <div style="font-size:0.7rem; color:var(--muted); text-transform:uppercase;">Room Code</div>
+            <div class="room-code-digits" id="hostRoomCodeDisplay">-----</div>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="btn-ornate" id="copyCodeBtn">📋 Copy Code</button>
+            <button class="btn-ornate primary" id="copyInviteBtn">🔗 Copy Invite Link</button>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <label>Lobby Seats (2–4 Players • Fill open seats with AI Bots)</label>
+          <div class="seat-list" id="hostSeatList"></div>
+          <div style="display:flex; gap:7px; margin-top:6px;">
+            <button class="btn-ornate" id="addLobbyBotBtn">+ Add AI Bot</button>
+            <button class="btn-ornate" id="onlineBotDiffBtn">Bot AI: Standard</button>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <label>Hover Inspection of Publicly Reserved Cards</label>
+          <div class="seg-group" id="onlineHoverGroup">
+            <button class="seg-btn active" data-hover="off">Off (Default)</button>
+            <button class="seg-btn" data-hover="on">Allow Hover</button>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button class="btn-ornate danger" id="closeRoomBtn">Close Room</button>
+          <button class="btn-ornate primary" id="hostStartMatchBtn" disabled>Start Online Match</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 3: Join Online Room -->
+    <div id="tabJoinSection" style="display:none;">
+      <div class="form-row">
+        <label>5-Character Room Code</label>
+        <input type="text" id="joinCodeInput" class="text-input" maxlength="5"
+               style="text-transform:uppercase; letter-spacing:0.2em; font-weight:800; font-size:1.1rem;"
+               placeholder="E.G. K7M4P" />
+      </div>
+      <div id="clientLobbyStatus" style="font-size:0.84rem; color:var(--gold-bright); margin:8px 0;"></div>
+      <div class="seat-list" id="clientSeatList"></div>
+      <div class="modal-actions">
+        <button class="btn-ornate danger" id="leaveJoinBtn" style="display:none;">Disconnect</button>
+        <button class="btn-ornate primary" id="connectJoinBtn">Join Room</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Card Buy / Reserve Action -->
+<div class="modal-backdrop" id="cardActionModal">
+  <div class="modal-box">
+    <div class="modal-title"><span id="cardModalTitle">Development Card</span></div>
+    <div class="card-action-preview">
+      <div id="cardModalPreview"></div>
+      <div class="spend-breakdown" id="cardModalBreakdown"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-ornate" id="closeCardModalBtn">Cancel</button>
+      <button class="btn-ornate" id="reserveCardBtn">Reserve (+1 Gold)</button>
+      <button class="btn-ornate primary" id="buyCardBtn">Purchase Card</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Discard Excess Tokens (>10) -->
+<div class="modal-backdrop" id="discardModal">
+  <div class="modal-box">
+    <div class="modal-title"><span>Token Limit Exceeded (Max 10)</span></div>
+    <p style="font-size:0.85rem; color:var(--muted);" id="discardPromptText"></p>
+    <div class="discard-tokens-grid" id="discardChipsGrid"></div>
+    <div class="modal-actions">
+      <button class="btn-ornate primary" id="confirmDiscardBtn" disabled>Confirm Hand (10 Gems)</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Choose Noble -->
+<div class="modal-backdrop" id="nobleChoiceModal">
+  <div class="modal-box">
+    <div class="modal-title"><span>Multiple Nobles Impressed!</span></div>
+    <p style="font-size:0.85rem; color:var(--muted); margin-bottom:12px;">
+      Only one Noble may visit per turn. Choose which Noble joins your court (+3 VP):
+    </p>
+    <div class="nobles-row" id="nobleChoiceGrid"></div>
+  </div>
+</div>
+
+<!-- Modal: Rules -->
+<div class="modal-backdrop" id="rulesModal">
+  <div class="modal-box">
+    <div class="modal-title"><span>Official Splendor Rules</span></div>
+    <div class="rules-list">
+      <div><strong>Goal:</strong> Reach <strong>15+ Prestige Points</strong>. That triggers the final round so every seat completes an equal number of turns. Highest score wins (tiebreaker: fewest purchased development cards).</div>
+      <div><strong>On Your Turn (choose 1 action):</strong>
+        <ul style="margin-left:18px; margin-top:4px;">
+          <li><strong>Take 3 Different Gems:</strong> 1 each of up to 3 different colors (never Gold).</li>
+          <li><strong>Take 2 Same Gems:</strong> 2 tokens of 1 color (only if at least 4 tokens remain in that stack).</li>
+          <li><strong>Reserve 1 Card:</strong> Take 1 face-up market card or blind-draw the top card of a Tier I/II/III deck (max 3 reserved) + receive 1 Gold joker if available.</li>
+          <li><strong>Buy 1 Card:</strong> Spend tokens (minus permanent card discounts; Gold jokers cover any color) to add a market or reserved card to your tableau.</li>
+        </ul>
+      </div>
+      <div><strong>10-Gem Limit &amp; Nobles:</strong> Return excess gems above 10 at turn end. If your permanent card bonuses match a Noble tile, they visit automatically (+3 VP; max 1 per turn).</div>
+      <div><strong>Online Disconnect Protection:</strong> Disconnected players have an 8-second turn grace period before an AI bot plays in their stead, and can rejoin seamlessly with the room code to reclaim their exact seat.</div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-ornate primary" onclick="closeModal('rulesModal')">Got It</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Game Over -->
+<div class="modal-backdrop" id="gameOverModal">
+  <div class="modal-box">
+    <div class="modal-title"><span id="winnerHeadline">Victory!</span></div>
+    <table class="standings-table" id="standingsTable"></table>
+    <div class="modal-actions">
+      <button class="btn-ornate" onclick="closeModal('gameOverModal')">Inspect Table</button>
+      <button class="btn-ornate primary" id="playAgainBtn">Menu / Rematch</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =========================================================================
+   1. OFFICIAL 90 DEVELOPMENT CARDS & 10 NOBLES DATASET
+   ========================================================================= */
+const COLORS = ['white', 'blue', 'green', 'red', 'black'];
+const ALL_TOKENS = ['white', 'blue', 'green', 'red', 'black', 'gold'];
+
+const COLOR_META = {
+  white: { name: 'Diamond' },
+  blue:  { name: 'Sapphire' },
+  green: { name: 'Emerald' },
+  red:   { name: 'Ruby' },
+  black: { name: 'Onyx' },
+  gold:  { name: 'Gold Joker' }
+};
+
+let NEXT_CARD_ID = 1;
+function C(tier, bonus, vp, k, w, r, u, g) {
+  return {
+    id: NEXT_CARD_ID++,
+    tier,
+    bonus,
+    vp,
+    cost: { white: w, blue: u, green: g, red: r, black: k }
+  };
+}
+
+const ALL_CARDS = [
+  // BLACK (18)
+  C(1,'black',0, 0,1,1,1,1), C(1,'black',0, 0,0,1,0,2), C(1,'black',0, 0,2,0,0,2), C(1,'black',0, 1,0,3,0,1),
+  C(1,'black',0, 0,0,0,0,3), C(1,'black',0, 0,1,1,2,1), C(1,'black',0, 0,2,1,2,0), C(1,'black',1, 0,0,0,4,0),
+  C(2,'black',1, 0,3,0,2,2), C(2,'black',1, 2,3,0,0,3), C(2,'black',2, 0,0,2,1,4), C(2,'black',2, 0,5,0,0,0),
+  C(2,'black',2, 0,0,3,0,5), C(2,'black',3, 6,0,0,0,0),
+  C(3,'black',3, 0,3,3,3,5), C(3,'black',4, 0,0,7,0,0), C(3,'black',4, 3,0,6,0,3), C(3,'black',5, 3,0,7,0,0),
+
+  // BLUE (18)
+  C(1,'blue',0, 1,1,1,0,1), C(1,'blue',0, 2,1,0,0,0), C(1,'blue',0, 2,0,0,0,2), C(1,'blue',0, 0,0,1,1,3),
+  C(1,'blue',0, 3,0,0,0,0), C(1,'blue',0, 1,1,2,0,1), C(1,'blue',0, 0,1,2,0,2), C(1,'blue',1, 0,0,4,0,0),
+  C(2,'blue',1, 0,0,3,2,2), C(2,'blue',1, 3,0,0,2,3), C(2,'blue',2, 4,2,1,0,0), C(2,'blue',2, 0,0,0,5,0),
+  C(2,'blue',2, 0,5,0,3,0), C(2,'blue',3, 0,0,0,6,0),
+  C(3,'blue',3, 5,3,3,0,3), C(3,'blue',4, 0,7,0,0,0), C(3,'blue',4, 3,6,0,3,0), C(3,'blue',5, 0,7,0,3,0),
+
+  // GREEN (18)
+  C(1,'green',0, 1,1,1,1,0), C(1,'green',0, 0,2,0,1,0), C(1,'green',0, 0,0,2,2,0), C(1,'green',0, 0,1,0,3,1),
+  C(1,'green',0, 0,0,3,0,0), C(1,'green',0, 2,1,1,1,0), C(1,'green',0, 2,0,2,1,0), C(1,'green',1, 4,0,0,0,0),
+  C(2,'green',1, 2,2,0,3,0), C(2,'green',1, 0,3,3,0,2), C(2,'green',2, 1,4,0,2,0), C(2,'green',2, 0,0,0,0,5),
+  C(2,'green',2, 0,0,0,5,3), C(2,'green',3, 0,0,0,0,6),
+  C(3,'green',3, 3,5,3,3,0), C(3,'green',4, 0,0,0,7,0), C(3,'green',4, 0,3,0,6,3), C(3,'green',5, 0,0,0,7,3),
+
+  // RED (18)
+  C(1,'red',0, 1,1,0,1,1), C(1,'red',0, 0,0,0,2,1), C(1,'red',0, 0,2,2,0,0), C(1,'red',0, 3,1,1,0,0),
+  C(1,'red',0, 0,3,0,0,0), C(1,'red',0, 1,2,0,1,1), C(1,'red',0, 2,2,0,0,1), C(1,'red',1, 0,4,0,0,0),
+  C(2,'red',1, 3,2,2,0,0), C(2,'red',1, 3,0,2,3,0), C(2,'red',2, 0,1,0,4,2), C(2,'red',2, 5,0,0,0,0),
+  C(2,'red',2, 5,3,0,0,0), C(2,'red',3, 0,0,6,0,0),
+  C(3,'red',3, 3,3,0,5,3), C(3,'red',4, 0,0,0,0,7), C(3,'red',4, 0,0,3,3,6), C(3,'red',5, 0,0,3,0,7),
+
+  // WHITE (18)
+  C(1,'white',0, 1,0,1,1,1), C(1,'white',0, 1,0,2,0,0), C(1,'white',0, 2,0,0,2,0), C(1,'white',0, 1,3,0,1,0),
+  C(1,'white',0, 0,0,0,3,0), C(1,'white',0, 1,0,1,1,2), C(1,'white',0, 1,0,0,2,2), C(1,'white',1, 0,0,0,0,4),
+  C(2,'white',1, 2,0,2,0,3), C(2,'white',1, 0,2,3,3,0), C(2,'white',2, 2,0,4,0,1), C(2,'white',2, 0,0,5,0,0),
+  C(2,'white',2, 3,0,5,0,0), C(2,'white',3, 0,6,0,0,0),
+  C(3,'white',3, 3,0,5,3,3), C(3,'white',4, 7,0,0,0,0), C(3,'white',4, 6,3,3,0,0), C(3,'white',5, 7,3,0,0,0)
+];
+
+const ALL_NOBLES = [
+  { id: 'N1', name: 'Mary Stuart',           crest: '👑', vp: 3, req: { green: 4, red: 4 } },
+  { id: 'N2', name: 'Isabella of Castile',   crest: '⚜️', vp: 3, req: { black: 4, white: 4 } },
+  { id: 'N3', name: 'Niccolò Machiavelli',   crest: '📜', vp: 3, req: { white: 4, blue: 4 } },
+  { id: 'N4', name: 'Suleiman I',            crest: '🌙', vp: 3, req: { blue: 4, green: 4 } },
+  { id: 'N5', name: 'Henry VIII',            crest: '🦁', vp: 3, req: { black: 4, red: 4 } },
+  { id: 'N6', name: 'Charles V',             crest: '🦅', vp: 3, req: { black: 3, red: 3, white: 3 } },
+  { id: 'N7', name: 'Catherine de\' Medici', crest: '💍', vp: 3, req: { green: 3, blue: 3, red: 3 } },
+  { id: 'N8', name: 'Anne of Brittany',      crest: '🏰', vp: 3, req: { green: 3, blue: 3, white: 3 } },
+  { id: 'N9', name: 'Francis I of France',   crest: '⚔️', vp: 3, req: { black: 3, red: 3, green: 3 } },
+  { id: 'N10',name: 'Elizabeth of Austria',  crest: '💎', vp: 3, req: { black: 3, blue: 3, white: 3 } }
+];
+
+const BOT_PROFILES = [
+  { name: 'Lorenzo',  persona: 'Noble Hunter',     style: 'noble' },
+  { name: 'Beatrice', persona: 'Engine Architect', style: 'engine' },
+  { name: 'Cosimo',   persona: 'Prestige Rusher',  style: 'rush' }
+];
+
+/* =========================================================================
+   2. FACETED GEM SVG, AUDIO SYNTH, TOASTS & BOARD FLYING ANIMATIONS
+   ========================================================================= */
+function gemSVG(color, size = 22) {
+  const palettes = {
+    white: ['#ffffff', '#cbd5e1', '#475569'],
+    blue:  ['#93c5fd', '#2563eb', '#1e3a8a'],
+    green: ['#86efac', '#16a34a', '#14532d'],
+    red:   ['#fca5a5', '#dc2626', '#7f1d1d'],
+    black: ['#a1a1aa', '#3f3f46', '#09090b'],
+    gold:  ['#fef08a', '#eab308', '#854d0e']
+  };
+  const [hi, mid, lo] = palettes[color] || palettes.gold;
+  if (color === 'gold') {
+    return `<svg width="${size}" height="${size}" viewBox="0 0 32 32">
+      <circle cx="16" cy="16" r="13" fill="${mid}" stroke="${hi}" stroke-width="2"/>
+      <circle cx="16" cy="16" r="9" fill="${lo}" opacity="0.35"/>
+      <polygon points="16,7 18.6,12.6 24.8,13.4 20.2,17.6 21.4,23.8 16,20.7 10.6,23.8 11.8,17.6 7.2,13.4 13.4,12.6" fill="${hi}"/>
+    </svg>`;
+  }
+  const strokeCol = color === 'white' ? '#475569' : hi;
+  return `<svg width="${size}" height="${size}" viewBox="0 0 32 32">
+    <polygon points="16,2 28,10 24,28 8,28 4,10" fill="${mid}" stroke="${strokeCol}" stroke-width="1.6"/>
+    <polygon points="16,2 28,10 16,13 4,10" fill="${hi}" opacity="0.9"/>
+    <polygon points="28,10 24,28 16,13" fill="${lo}" opacity="0.55"/>
+    <polygon points="4,10 16,13 8,28" fill="${mid}" opacity="0.92"/>
+    <polygon points="16,13 24,28 8,28" fill="${lo}" opacity="0.75"/>
+    <polygon points="16,7 22,12 19,23 13,23 10,12" fill="${hi}" opacity="0.38"/>
+  </svg>`;
+}
+
+const Sound = {
+  enabled: true,
+  ctx: null,
+  init() {
+    if (!this.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) this.ctx = new AC();
+    }
+    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+  },
+  tone(freq, dur, type = 'sine', vol = 0.1, delay = 0) {
+    if (!this.enabled) return;
+    try {
+      this.init();
+      if (!this.ctx) return;
+      const t = this.ctx.currentTime + delay;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(0.001, t);
+      gain.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(t);
+      osc.stop(t + dur + 0.02);
+    } catch (_) {}
+  },
+  chip()    { this.tone(920, 0.07, 'triangle', 0.11); this.tone(1380, 0.05, 'sine', 0.07, 0.02); },
+  card()    { this.tone(330, 0.11, 'triangle', 0.11); this.tone(520, 0.13, 'sine', 0.09, 0.05); },
+  gold()    { this.tone(784, 0.12, 'sine', 0.1); this.tone(1046, 0.22, 'sine', 0.1, 0.07); },
+  fanfare() { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => this.tone(f, 0.34, 'triangle', 0.11, i * 0.09)); }
+};
+
+function showToast(text, duration = 3400) {
+  const box = document.getElementById('toastContainer');
+  const el = document.createElement('div');
+  el.className = 'toast-msg';
+  el.textContent = text;
+  box.appendChild(el);
+  setTimeout(() => { el.remove(); }, duration);
+}
+
+// Element center coordinate lookup for flying board animations
+function centerOfSelector(sel) {
+  const el = document.querySelector(sel);
+  if (!el) return { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+  const r = el.getBoundingClientRect();
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+}
+
+function getPlayerGemAnchor(seatIdx, color) {
+  const localSeat = getLocalSeatIdx();
+  if (seatIdx === localSeat) {
+    return centerOfSelector(`#humanCol-${color}`);
+  }
+  return centerOfSelector(`#oppCard-${seatIdx} .opp-col-${color}`) || centerOfSelector(`#oppCard-${seatIdx}`);
+}
+
+function getPlayerReserveAnchor(seatIdx) {
+  const localSeat = getLocalSeatIdx();
+  if (seatIdx === localSeat) {
+    return centerOfSelector('#humanReservedContainer');
+  }
+  return centerOfSelector(`#oppCard-${seatIdx} .bot-reserves`) || centerOfSelector(`#oppCard-${seatIdx}`);
+}
+
+function spawnFlyingGem(fromPt, toPt, color, delayMs = 0) {
+  setTimeout(() => {
+    const layer = document.getElementById('fxLayer');
+    const el = document.createElement('div');
+    el.className = `fx-gem gem-bg-${color}`;
+    el.innerHTML = gemSVG(color, 20);
+    el.style.left = (fromPt.x - 17) + 'px';
+    el.style.top = (fromPt.y - 17) + 'px';
+    el.style.transform = 'translate(0px, 0px) scale(1.08)';
+    layer.appendChild(el);
+
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        const dx = toPt.x - fromPt.x;
+        const dy = toPt.y - fromPt.y;
+        el.style.transform = `translate(${dx}px, ${dy}px) scale(0.72)`;
+        el.style.opacity = '0.85';
+      });
+    });
+
+    setTimeout(() => el.remove(), 600);
+  }, delayMs);
+}
+
+function spawnFlyingCard(fromPt, toPt, bonusColor, tier, flipToBack = false) {
+  const layer = document.getElementById('fxLayer');
+  const el = document.createElement('div');
+  if (flipToBack || !bonusColor) {
+    el.className = `fx-card deck-card tier-${tier || 1}`;
+    el.innerHTML = `<div class="deck-tier-title">Level ${roman(tier || 1)}</div>`;
+  } else {
+    el.className = `fx-card dev-card theme-${bonusColor}`;
+    el.innerHTML = `<div class="card-header"><div class="card-vp"></div><div class="card-gem-icon">${gemSVG(bonusColor, 20)}</div></div>`;
+  }
+  el.style.left = (fromPt.x - 48) + 'px';
+  el.style.top = (fromPt.y - 60) + 'px';
+  el.style.transform = 'translate(0px, -10px) scale(1.08)';
+  layer.appendChild(el);
+
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      const dx = toPt.x - fromPt.x;
+      const dy = toPt.y - fromPt.y;
+      const rot = flipToBack ? 'rotateY(180deg)' : 'rotateZ(-4deg)';
+      el.style.transform = `translate(${dx}px, ${dy}px) scale(0.42) ${rot}`;
+      el.style.opacity = '0.82';
+    });
+  });
+
+  setTimeout(() => el.remove(), 680);
+}
+
+// Replay last action descriptor as smooth tabletop animation
+let lastAnimatedSeq = 0;
+function playActionAnimation(anim) {
+  if (!anim || anim.seq <= lastAnimatedSeq) return;
+  lastAnimatedSeq = anim.seq;
+
+  if (anim.type === 'TAKE_GEMS') {
+    Sound.chip();
+    anim.colors.forEach((c, idx) => {
+      const from = centerOfSelector(`#bankChip-${c}`);
+      const to = getPlayerGemAnchor(anim.seatIdx, c);
+      spawnFlyingGem(from, to, c, idx * 95);
+    });
+  } else if (anim.type === 'DISCARD_GEMS') {
+    Sound.chip();
+    anim.colors.forEach((c, idx) => {
+      const from = getPlayerGemAnchor(anim.seatIdx, c);
+      const to = centerOfSelector(`#bankChip-${c}`);
+      spawnFlyingGem(from, to, c, idx * 80);
+    });
+  } else if (anim.type === 'BUY_CARD') {
+    Sound.card();
+    // Gems spent fly back to bank
+    (anim.spentColors || []).forEach((c, idx) => {
+      const from = getPlayerGemAnchor(anim.seatIdx, c);
+      const to = centerOfSelector(`#bankChip-${c}`);
+      spawnFlyingGem(from, to, c, idx * 55);
+    });
+    // Card lifts & flies to player's permanent discount column
+    const fromCard = anim.source === 'market'
+      ? centerOfSelector(`#marketSlot-${anim.tier}-${anim.slotIdx}`)
+      : getPlayerReserveAnchor(anim.seatIdx);
+    const toBonus = getPlayerGemAnchor(anim.seatIdx, anim.bonus);
+    spawnFlyingCard(fromCard, toBonus, anim.bonus, anim.tier, false);
+  } else if (anim.type === 'RESERVE_CARD') {
+    Sound.gold();
+    const fromCard = anim.source === 'market'
+      ? centerOfSelector(`#marketSlot-${anim.tier}-${anim.slotIdx}`)
+      : centerOfSelector(`#deckPile-${anim.tier}`);
+    const toRes = getPlayerReserveAnchor(anim.seatIdx);
+    spawnFlyingCard(fromCard, toRes, anim.bonus, anim.tier, true);
+    if (anim.gotGold) {
+      const fromGold = centerOfSelector('#bankChip-gold');
+      const toGold = getPlayerGemAnchor(anim.seatIdx, 'gold');
+      spawnFlyingGem(fromGold, toGold, 'gold', 140);
+    }
+  }
+}
+
+/* =========================================================================
+   3. MULTIPLAYER SESSION & PEERJS HOST-AUTHORITATIVE ARCHITECTURE
+   ========================================================================= */
+const PEER_PREFIX = 'splendor-room-';
+const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // Excludes O, 0, I, 1
+
+function getOrCreateSessionToken() {
+  let tok = sessionStorage.getItem('splendor_session_tok');
+  if (!tok) {
+    tok = 'st_' + Math.random().toString(36).slice(2, 11) + Date.now().toString(36);
+    sessionStorage.setItem('splendor_session_tok', tok);
+  }
+  return tok;
+}
+
+const MY_SESSION_TOKEN = getOrCreateSessionToken();
+
+// Net state: mode = 'local' | 'host' | 'client'
+const net = {
+  mode: 'local',
+  peer: null,
+  roomCode: '',
+  hostConn: null,          // Used by Client
+  clientConns: new Map(),  // peerId -> { conn, seatIdx, sessionToken, name } (Used by Host)
+  lobbySeats: [],          // Host lobby seat array [{ type:'host'|'human'|'bot', name, sessionToken, peerId, connected, botProfile }]
+  onlineDifficulty: 'standard',
+  onlineHoverReveal: false, // Default OFF per user requirement
+  myClientSeatIdx: 0,
+  disconnectGraceTimer: null
+};
+
+function generateRoomCode() {
+  let code = '';
+  for (let i = 0; i < 5; i++) {
+    code += CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)];
+  }
+  return code;
+}
+
+function getPlayerDisplayName() {
+  const raw = (document.getElementById('playerNameInput').value || '').trim();
+  return raw || 'Merchant';
+}
+
+function teardownNetwork() {
+  if (net.disconnectGraceTimer) clearTimeout(net.disconnectGraceTimer);
+  if (net.hostConn) {
+    try { net.hostConn.close(); } catch (_) {}
+    net.hostConn = null;
+  }
+  net.clientConns.forEach(entry => {
+    try { entry.conn.close(); } catch (_) {}
+  });
+  net.clientConns.clear();
+  if (net.peer) {
+    try { net.peer.destroy(); } catch (_) {}
+    net.peer = null;
+  }
+  net.mode = 'local';
+  net.roomCode = '';
+  updateTopNetUI();
+}
+
+function updateTopNetUI() {
+  const badge = document.getElementById('netStatusBadge');
+  const copyBtn = document.getElementById('copyRoomTopBtn');
+  if (net.mode === 'local') {
+    badge.style.display = 'none';
+    copyBtn.style.display = 'none';
+    return;
+  }
+  badge.style.display = 'inline-block';
+  copyBtn.style.display = net.roomCode ? 'inline-block' : 'none';
+  if (net.mode === 'host') {
+    badge.className = 'badge-pill net-pill';
+    badge.textContent = `Host • Room ${net.roomCode}`;
+  } else {
+    const ok = net.hostConn && net.hostConn.open;
+    badge.className = `badge-pill net-pill ${ok ? '' : 'warn'}`;
+    badge.textContent = ok ? `Online • Room ${net.roomCode}` : `Reconnecting (${net.roomCode})...`;
+  }
+}
+
+/* ---- HOST ROOM CREATION & LOBBY ---- */
+function openHostRoom(attempt = 0) {
+  teardownNetwork();
+  net.mode = 'host';
+  const code = generateRoomCode();
+  net.roomCode = code;
+
+  net.lobbySeats = [
+    { type: 'host', name: getPlayerDisplayName(), sessionToken: MY_SESSION_TOKEN, connected: true }
+  ];
+
+  document.getElementById('hostPreCreateBox').style.display = 'none';
+  document.getElementById('hostLobbyBox').style.display = 'block';
+  document.getElementById('hostRoomCodeDisplay').textContent = '.....';
+  renderHostLobbySeats();
+
+  const peer = new Peer(PEER_PREFIX + code);
+  net.peer = peer;
+
+  peer.on('open', () => {
+    document.getElementById('hostRoomCodeDisplay').textContent = code;
+    updateTopNetUI();
+    showToast(`Room ${code} is live! Share the code or Invite Link.`);
+    renderHostLobbySeats();
+  });
+
+  peer.on('error', err => {
+    if (err.type === 'unavailable-id' && attempt < 4) {
+      openHostRoom(attempt + 1);
+      return;
+    }
+    showToast(`Network Error: ${err.type || err.message}`);
+  });
+
+  peer.on('connection', conn => {
+    setupHostIncomingConnection(conn);
+  });
+}
+
+function setupHostIncomingConnection(conn) {
+  conn.on('data', msg => {
+    if (!msg || typeof msg !== 'object') return;
+
+    if (msg.type === 'HELLO') {
+      handleClientHello(conn, msg);
+    } else if (msg.type === 'ACTION') {
+      const meta = net.clientConns.get(conn.peer);
+      if (!meta || !masterState) return;
+      handleAuthoritativePlayerAction(meta.seatIdx, msg.action);
+    }
+  });
+
+  conn.on('close', () => {
+    handleClientDisconnect(conn.peer);
+  });
+  conn.on('error', () => {
+    handleClientDisconnect(conn.peer);
+  });
+}
+
+function handleClientHello(conn, msg) {
+  const cleanName = String(msg.name || 'Guest Merchant').slice(0, 18);
+  const sTok = String(msg.sessionToken || '');
+
+  // Case 1: Match already in progress -> check Option A Seamless Rejoin by sessionToken
+  if (masterState && !masterState.gameOver) {
+    const existingSeat = masterState.players.findIndex(p => p.sessionToken && p.sessionToken === sTok);
+    if (existingSeat !== -1) {
+      const p = masterState.players[existingSeat];
+      p.connected = true;
+      p.tempBotControl = false;
+      p.peerId = conn.peer;
+      p.name = cleanName || p.name;
+      net.clientConns.set(conn.peer, { conn, seatIdx: existingSeat, sessionToken: sTok, name: p.name });
+
+      if (net.disconnectGraceTimer) {
+        clearTimeout(net.disconnectGraceTimer);
+        net.disconnectGraceTimer = null;
+      }
+
+      addMasterLog(`🟢 ${p.name} reconnected and reclaimed their seat!`);
+      showToast(`${p.name} reclaimed Seat #${existingSeat + 1}!`);
+      conn.send({ type: 'JOIN_ACCEPTED', seatIdx: existingSeat, roomCode: net.roomCode, inProgress: true });
+      broadcastStateFromHost();
+      return;
+    }
+    conn.send({ type: 'JOIN_REJECTED', reason: 'Match is already in progress.' });
+    setTimeout(() => conn.close(), 300);
+    return;
+  }
+
+  // Case 2: Lobby join or lobby reconnect
+  let seatIdx = net.lobbySeats.findIndex(s => s.sessionToken && s.sessionToken === sTok);
+  if (seatIdx !== -1) {
+    net.lobbySeats[seatIdx].peerId = conn.peer;
+    net.lobbySeats[seatIdx].name = cleanName;
+    net.lobbySeats[seatIdx].connected = true;
+  } else {
+    // Replace a bot slot if lobby has 4 seats with a bot, else append if < 4
+    if (net.lobbySeats.length >= 4) {
+      const botIdx = net.lobbySeats.findIndex(s => s.type === 'bot');
+      if (botIdx !== -1) {
+        net.lobbySeats.splice(botIdx, 1);
+      } else {
+        conn.send({ type: 'JOIN_REJECTED', reason: 'Room is full (4/4 players).' });
+        setTimeout(() => conn.close(), 300);
+        return;
+      }
+    }
+    net.lobbySeats.push({
+      type: 'human',
+      name: cleanName,
+      sessionToken: sTok,
+      peerId: conn.peer,
+      connected: true
+    });
+    seatIdx = net.lobbySeats.length - 1;
+  }
+
+  net.clientConns.set(conn.peer, { conn, seatIdx, sessionToken: sTok, name: cleanName });
+  conn.send({ type: 'JOIN_ACCEPTED', seatIdx, roomCode: net.roomCode, inProgress: false });
+  broadcastLobbyState();
+  renderHostLobbySeats();
+}
+
+function handleClientDisconnect(peerId) {
+  const meta = net.clientConns.get(peerId);
+  if (!meta) return;
+  net.clientConns.delete(peerId);
+
+  if (!masterState || masterState.inLobby) {
+    // Remove from lobby
+    net.lobbySeats = net.lobbySeats.filter(s => s.peerId !== peerId);
+    broadcastLobbyState();
+    renderHostLobbySeats();
+    return;
+  }
+
+  // Option A: Mid-match disconnect -> mark offline, start 8s grace period before temporary AI takeover
+  const p = masterState.players[meta.seatIdx];
+  if (!p || p.isPermanentBot) return;
+  p.connected = false;
+  addMasterLog(`⚠️ ${p.name} disconnected. Seat reserved for rejoin (AI stands by in 8s).`);
+  showToast(`${p.name} disconnected — AI bot takes over in 8s until they rejoin.`);
+  broadcastStateFromHost();
+  scheduleDisconnectBotCheck();
+}
+
+function scheduleDisconnectBotCheck() {
+  if (net.mode !== 'host' || !masterState || masterState.gameOver) return;
+  const active = masterState.players[masterState.currentPlayerIdx];
+  if (!active || active.isPermanentBot || active.connected) return;
+
+  if (active.tempBotControl) {
+    maybeTriggerBotTurn();
+    return;
+  }
+
+  if (net.disconnectGraceTimer) clearTimeout(net.disconnectGraceTimer);
+  net.disconnectGraceTimer = setTimeout(() => {
+    if (!masterState || masterState.gameOver) return;
+    const curr = masterState.players[masterState.currentPlayerIdx];
+    if (curr && !curr.connected && !curr.isPermanentBot) {
+      curr.tempBotControl = true;
+      // Auto-resolve pending >10 discard if they disconnected mid-discard
+      if (getTotalTokens(curr) > 10) botDiscardExcess(curr);
+      masterState.awaitingActionType = null;
+      addMasterLog(`🤖 AI Steward stepped in for disconnected ${curr.name} (seat remains open for rejoin).`);
+      broadcastStateFromHost();
+      maybeTriggerBotTurn();
+    }
+  }, 8000);
+}
+
+// Host button for immediate bot takeover without waiting 8s
+function forceImmediateBotTakeover(seatIdx) {
+  if (net.mode !== 'host' || !masterState) return;
+  const p = masterState.players[seatIdx];
+  if (!p || p.connected) return;
+  if (net.disconnectGraceTimer) clearTimeout(net.disconnectGraceTimer);
+  p.tempBotControl = true;
+  if (getTotalTokens(p) > 10) botDiscardExcess(p);
+  if (masterState.currentPlayerIdx === seatIdx) masterState.awaitingActionType = null;
+  addMasterLog(`🤖 Host enabled AI Steward for ${p.name} (can still rejoin anytime).`);
+  broadcastStateFromHost();
+  maybeTriggerBotTurn();
+}
+
+function broadcastLobbyState() {
+  const summary = net.lobbySeats.map((s, idx) => ({
+    idx,
+    type: s.type,
+    name: s.name,
+    persona: s.botProfile ? s.botProfile.persona : (s.type === 'host' ? 'Room Host' : 'Online Player')
+  }));
+  net.clientConns.forEach(({ conn, sessionToken }) => {
+    const updatedIdx = net.lobbySeats.findIndex(s => s.sessionToken === sessionToken);
+    if (conn.open) {
+      conn.send({
+        type: 'LOBBY_UPDATE',
+        roomCode: net.roomCode,
+        yourSeatIdx: updatedIdx,
+        hoverAllowed: net.onlineHoverReveal,
+        seats: summary
+      });
+    }
+  });
+}
+
+function renderHostLobbySeats() {
+  if (net.lobbySeats[0]) net.lobbySeats[0].name = getPlayerDisplayName();
+  const list = document.getElementById('hostSeatList');
+  list.innerHTML = net.lobbySeats.map((s, i) => {
+    const badge = s.type === 'host' ? '👑 Host' : (s.type === 'bot' ? `🤖 Bot (${s.botProfile.persona})` : '🟢 Online Human');
+    const removeBtn = i > 0
+      ? `<button class="btn-ornate" style="padding:2px 8px; font-size:0.72rem;" onclick="removeLobbySeat(${i})">Remove</button>`
+      : '';
+    return `
+      <div class="seat-row">
+        <div><strong>#${i + 1} ${escapeHTML(s.name)}</strong> <span style="color:var(--muted); font-size:0.76rem;">• ${badge}</span></div>
+        ${removeBtn}
+      </div>
+    `;
+  }).join('');
+
+  document.getElementById('addLobbyBotBtn').disabled = net.lobbySeats.length >= 4;
+  document.getElementById('hostStartMatchBtn').disabled = net.lobbySeats.length < 2 || !net.peer || !net.peer.open;
+}
+
+function removeLobbySeat(idx) {
+  const s = net.lobbySeats[idx];
+  if (!s || idx === 0) return;
+  if (s.peerId && net.clientConns.has(s.peerId)) {
+    const c = net.clientConns.get(s.peerId).conn;
+    try { c.send({ type: 'JOIN_REJECTED', reason: 'Removed from lobby by Host.' }); c.close(); } catch (_) {}
+    net.clientConns.delete(s.peerId);
+  }
+  net.lobbySeats.splice(idx, 1);
+  renderHostLobbySeats();
+  broadcastLobbyState();
+}
+
+/* ---- CLIENT JOIN ROOM ---- */
+function joinOnlineRoom(rawCode) {
+  const code = String(rawCode || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (code.length !== 5) {
+    showToast('Please enter a valid 5-character room code.');
+    return;
+  }
+
+  teardownNetwork();
+  net.mode = 'client';
+  net.roomCode = code;
+  updateTopNetUI();
+
+  const statusEl = document.getElementById('clientLobbyStatus');
+  statusEl.textContent = `Connecting to room ${code}...`;
+  document.getElementById('connectJoinBtn').disabled = true;
+  document.getElementById('leaveJoinBtn').style.display = 'inline-block';
+
+  const peer = new Peer();
+  net.peer = peer;
+
+  peer.on('open', () => {
+    const conn = peer.connect(PEER_PREFIX + code, { reliable: true });
+    net.hostConn = conn;
+
+    conn.on('open', () => {
+      statusEl.textContent = `Connected! Waiting for Host in room ${code}...`;
+      updateTopNetUI();
+      conn.send({
+        type: 'HELLO',
+        name: getPlayerDisplayName(),
+        sessionToken: MY_SESSION_TOKEN
+      });
+    });
+
+    conn.on('data', msg => handleClientIncomingData(msg));
+
+    conn.on('close', () => {
+      updateTopNetUI();
+      statusEl.textContent = 'Disconnected from Host.';
+      showToast('Connection to Host closed.');
+      document.getElementById('connectJoinBtn').disabled = false;
+    });
+
+    conn.on('error', () => {
+      statusEl.textContent = 'Connection error.';
+      document.getElementById('connectJoinBtn').disabled = false;
+    });
+  });
+
+  peer.on('error', err => {
+    statusEl.textContent = `Could not reach room ${code} (${err.type || 'not found'}).`;
+    document.getElementById('connectJoinBtn').disabled = false;
+    updateTopNetUI();
+  });
+}
+
+function handleClientIncomingData(msg) {
+  if (!msg || typeof msg !== 'object') return;
+
+  if (msg.type === 'JOIN_REJECTED') {
+    document.getElementById('clientLobbyStatus').textContent = `Join declined: ${msg.reason}`;
+    showToast(msg.reason);
+    teardownNetwork();
+    document.getElementById('connectJoinBtn').disabled = false;
+    document.getElementById('leaveJoinBtn').style.display = 'none';
+    return;
+  }
+
+  if (msg.type === 'JOIN_ACCEPTED') {
+    net.myClientSeatIdx = msg.seatIdx;
+    updateTopNetUI();
+    if (msg.inProgress) {
+      closeModal('menuModal');
+      showToast('Rejoined match in progress!');
+    }
+    return;
+  }
+
+  if (msg.type === 'LOBBY_UPDATE') {
+    net.myClientSeatIdx = msg.yourSeatIdx;
+    document.getElementById('clientLobbyStatus').textContent =
+      `Joined Room ${msg.roomCode} (Hover Inspect: ${msg.hoverAllowed ? 'Allowed' : 'Off'}). Waiting for Host to start...`;
+    document.getElementById('clientSeatList').innerHTML = msg.seats.map(s => `
+      <div class="seat-row">
+        <div><strong>#${s.idx + 1} ${escapeHTML(s.name)}</strong> ${s.idx === net.myClientSeatIdx ? '<span style="color:var(--green-ok);">(You)</span>' : ''}</div>
+        <span style="font-size:0.76rem; color:var(--muted);">${escapeHTML(s.persona)}</span>
+      </div>
+    `).join('');
+    return;
+  }
+
+  if (msg.type === 'STATE_SYNC') {
+    net.myClientSeatIdx = msg.yourSeatIdx;
+    viewState = msg.view;
+    closeModal('menuModal');
+    renderAll();
+    playActionAnimation(viewState.lastAnim);
+
+    // Check if client needs to open discard or noble modal on their turn
+    syncClientTurnModals();
+
+    if (viewState.gameOver && !document.getElementById('gameOverModal').classList.contains('open')) {
+      showGameOverModal();
+    }
+  }
+}
+
+/* =========================================================================
+   4. MASTER STATE (HOST/LOCAL) & SANITIZED VIEW STATE (ALL SCREENS)
+   ========================================================================= */
+let localConfig = {
+  botCount: 2,
+  difficulty: 'standard',
+  hoverReveal: false // Default OFF per user instruction
+};
+
+let masterState = null; // Owned ONLY by Local mode or Host
+let viewState = null;   // Sanitized state rendered by UI (Client receives this from Host; Host derives it locally)
+let stagedGems = [];
+let selectedModalAction = null;
+let botTimer = null;
+let animSeqCounter = 1;
+
+function getLocalSeatIdx() {
+  return net.mode === 'client' ? net.myClientSeatIdx : 0;
+}
+
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function emptyGems(withGold = false) {
+  const obj = { white: 0, blue: 0, green: 0, red: 0, black: 0 };
+  if (withGold) obj.gold = 0;
+  return obj;
+}
+
+function escapeHTML(str) {
+  return String(str || '').replace(/[&<>"']/g, ch => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[ch]));
+}
+
+function getBonuses(player) {
+  const b = emptyGems(false);
+  for (const c of player.cards) b[c.bonus]++;
+  return b;
+}
+
+function getPlayerVP(player) {
+  let vp = 0;
+  for (const c of player.cards) vp += c.vp;
+  for (const n of player.nobles) vp += n.vp;
+  return vp;
+}
+
+function getTotalTokens(player) {
+  return ALL_TOKENS.reduce((sum, c) => sum + player.tokens[c], 0);
+}
+
+function evaluatePurchase(player, card) {
+  if (!card || card.hidden) return { canAfford: false, goldNeeded: 99, spend: emptyGems(true) };
+  const bonuses = getBonuses(player);
+  const spend = emptyGems(true);
+  let goldNeeded = 0;
+
+  for (const c of COLORS) {
+    const net = Math.max(0, card.cost[c] - bonuses[c]);
+    const payColor = Math.min(player.tokens[c], net);
+    spend[c] = payColor;
+    goldNeeded += (net - payColor);
+  }
+  spend.gold = goldNeeded;
+  return { canAfford: goldNeeded <= player.tokens.gold, goldNeeded, spend };
+}
+
+function getEligibleNobles(noblesList, player) {
+  const bonuses = getBonuses(player);
+  return noblesList.filter(noble =>
+    Object.entries(noble.req).every(([col, cnt]) => bonuses[col] >= cnt)
+  );
+}
+
+// Build sanitized per-seat snapshot so deck order & hidden reserved cards are NEVER leaked over the wire
+function buildSanitizedViewForSeat(viewerSeatIdx) {
+  const ms = masterState;
+  return {
+    inOnlineRoom: net.mode !== 'local',
+    roomCode: net.roomCode,
+    difficultyLabel: ms.difficultyLabel,
+    hoverAllowed: ms.hoverAllowed,
+    round: ms.round,
+    firstPlayerIdx: ms.firstPlayerIdx,
+    currentPlayerIdx: ms.currentPlayerIdx,
+    finalRoundTriggered: ms.finalRoundTriggered,
+    gameOver: ms.gameOver,
+    awaitingActionType: ms.awaitingActionType, // null | 'DISCARD' | 'CHOOSE_NOBLE'
+    eligibleNoblesForTurn: ms.currentPlayerIdx === viewerSeatIdx ? ms.pendingNobles : [],
+    bank: { ...ms.bank },
+    deckCounts: {
+      1: ms.decks[1].length,
+      2: ms.decks[2].length,
+      3: ms.decks[3].length
+    },
+    market: {
+      1: ms.market[1].map(c => c ? { ...c, cost: { ...c.cost } } : null),
+      2: ms.market[2].map(c => c ? { ...c, cost: { ...c.cost } } : null),
+      3: ms.market[3].map(c => c ? { ...c, cost: { ...c.cost } } : null)
+    },
+    nobles: ms.nobles.map(n => ({ ...n, req: { ...n.req } })),
+    players: ms.players.map((p, idx) => ({
+      id: idx,
+      name: p.name,
+      persona: p.persona,
+      isPermanentBot: p.isPermanentBot,
+      tempBotControl: p.tempBotControl,
+      connected: p.connected,
+      tokens: { ...p.tokens },
+      cards: p.cards.map(c => ({ ...c, cost: { ...c.cost } })),
+      nobles: p.nobles.map(n => ({ ...n, req: { ...n.req } })),
+      reserved: p.reserved.map(entry => {
+        const isOwner = idx === viewerSeatIdx;
+        const canOpponentSee = ms.hoverAllowed && entry.wasPublic;
+        if (isOwner || canOpponentSee || ms.gameOver) {
+          return {
+            wasPublic: entry.wasPublic,
+            hidden: false,
+            tier: entry.card.tier,
+            card: { ...entry.card, cost: { ...entry.card.cost } }
+          };
+        }
+        // Strictly mask secret card details in network payload!
+        return {
+          wasPublic: entry.wasPublic,
+          hidden: true,
+          tier: entry.card.tier,
+          card: { hidden: true, tier: entry.card.tier }
+        };
+      })
+    })),
+    logs: ms.logs.slice(0, 45),
+    lastAnim: ms.lastAnim
+  };
+}
+
+function broadcastStateFromHost() {
+  if (!masterState) return;
+  // Update Host/Local own view
+  viewState = buildSanitizedViewForSeat(0);
+  renderAll();
+  playActionAnimation(viewState.lastAnim);
+  syncClientTurnModals();
+
+  if (viewState.gameOver && !document.getElementById('gameOverModal').classList.contains('open')) {
+    showGameOverModal();
+  }
+
+  // Broadcast customized sanitized view to each connected client peer
+  if (net.mode === 'host') {
+    net.clientConns.forEach(meta => {
+      // Find current seat by sessionToken
+      const sIdx = masterState.players.findIndex(p => p.sessionToken === meta.sessionToken);
+      if (sIdx !== -1 && meta.conn.open) {
+        meta.seatIdx = sIdx;
+        meta.conn.send({
+          type: 'STATE_SYNC',
+          yourSeatIdx: sIdx,
+          view: buildSanitizedViewForSeat(sIdx)
+        });
+      }
+    });
+  }
+}
+
+function addMasterLog(msg) {
+  masterState.logs.unshift(msg);
+  if (masterState.logs.length > 60) masterState.logs.pop();
+}
+
+/* ---- START LOCAL OR HOST ONLINE MATCH ---- */
+function startLocalMatch() {
+  teardownNetwork();
+  if (botTimer) clearTimeout(botTimer);
+
+  const myName = getPlayerDisplayName();
+  const bots = shuffle(BOT_PROFILES).slice(0, localConfig.botCount);
+  const seatDefs = [
+    { name: myName, persona: 'Guild Master', isPermanentBot: false, style: 'human', sessionToken: MY_SESSION_TOKEN, connected: true }
+  ];
+  bots.forEach(b => {
+    seatDefs.push({ name: b.name, persona: b.persona, isPermanentBot: true, style: b.style, sessionToken: null, connected: true });
+  });
+
+  const hoverActive = localConfig.difficulty === 'hard' ? false : localConfig.hoverReveal;
+  const diffLabel = `${localConfig.difficulty.charAt(0).toUpperCase() + localConfig.difficulty.slice(1)} • ${localConfig.botCount} Bot${localConfig.botCount > 1 ? 's' : ''}`;
+  initMasterMatch(seatDefs, localConfig.difficulty, hoverActive, diffLabel);
+}
+
+function startHostedOnlineMatch() {
+  if (net.mode !== 'host' || net.lobbySeats.length < 2) return;
+  if (botTimer) clearTimeout(botTimer);
+
+  net.lobbySeats[0].name = getPlayerDisplayName();
+  const seatDefs = net.lobbySeats.map(s => {
+    if (s.type === 'bot') {
+      return {
+        name: s.name,
+        persona: s.botProfile.persona,
+        isPermanentBot: true,
+        style: s.botProfile.style,
+        sessionToken: null,
+        connected: true
+      };
+    }
+    return {
+      name: s.name,
+      persona: s.type === 'host' ? 'Room Host' : 'Online Merchant',
+      isPermanentBot: false,
+      style: 'human',
+      sessionToken: s.sessionToken,
+      peerId: s.peerId || null,
+      connected: true
+    };
+  });
+
+  const diffLabel = `Room ${net.roomCode} • ${seatDefs.length}P`;
+  closeModal('menuModal');
+  initMasterMatch(seatDefs, net.onlineDifficulty, net.onlineHoverReveal, diffLabel);
+}
+
+function initMasterMatch(seatDefs, botDifficulty, hoverAllowed, difficultyLabel) {
+  stagedGems = [];
+  const totalPlayers = seatDefs.length;
+  const gemPerColor = totalPlayers === 2 ? 4 : (totalPlayers === 3 ? 5 : 7);
+
+  const decks = {
+    1: shuffle(ALL_CARDS.filter(c => c.tier === 1)),
+    2: shuffle(ALL_CARDS.filter(c => c.tier === 2)),
+    3: shuffle(ALL_CARDS.filter(c => c.tier === 3))
+  };
+
+  const market = {
+    1: decks[1].splice(0, 4),
+    2: decks[2].splice(0, 4),
+    3: decks[3].splice(0, 4)
+  };
+
+  const nobles = shuffle(ALL_NOBLES).slice(0, totalPlayers + 1);
+  const bank = {
+    white: gemPerColor,
+    blue: gemPerColor,
+    green: gemPerColor,
+    red: gemPerColor,
+    black: gemPerColor,
+    gold: 5
+  };
+
+  const players = seatDefs.map((d, idx) => ({
+    id: idx,
+    name: d.name,
+    persona: d.persona,
+    style: d.style,
+    isPermanentBot: d.isPermanentBot,
+    tempBotControl: false,
+    sessionToken: d.sessionToken,
+    peerId: d.peerId || null,
+    connected: d.connected,
+    tokens: emptyGems(true),
+    cards: [],
+    reserved: [],
+    nobles: []
+  }));
+
+  const firstPlayerIdx = Math.floor(Math.random() * totalPlayers);
+
+  masterState = {
+    players,
+    bank,
+    decks,
+    market,
+    nobles,
+    firstPlayerIdx,
+    currentPlayerIdx: firstPlayerIdx,
+    round: 1,
+    finalRoundTriggered: false,
+    gameOver: false,
+    botDifficulty,
+    hoverAllowed,
+    difficultyLabel,
+    awaitingActionType: null,
+    pendingNobles: [],
+    logs: [],
+    lastAnim: null
+  };
+
+  addMasterLog(`New ${totalPlayers}-player table dealt (${gemPerColor} gems/color, ${nobles.length} Nobles). ${players[firstPlayerIdx].name} holds the First Player Crown.`);
+  broadcastStateFromHost();
+  maybeTriggerBotTurn();
+}
+
+/* =========================================================================
+   5. AUTHORITATIVE MOVE VALIDATION & EXECUTION (HOST / LOCAL)
+   ========================================================================= */
+function dispatchPlayerAction(action) {
+  if (net.mode === 'client') {
+    if (net.hostConn && net.hostConn.open) {
+      net.hostConn.send({ type: 'ACTION', action });
+    } else {
+      showToast('Not connected to Host!');
+    }
+    return;
+  }
+  handleAuthoritativePlayerAction(0, action);
+}
+
+function isBankGemSelectionValid(bankObj, sel) {
+  if (!Array.isArray(sel) || sel.length === 0 || sel.length > 3) return false;
+  if (!sel.every(c => COLORS.includes(c))) return false;
+  if (sel.length === 2 && sel[0] === sel[1]) {
+    return bankObj[sel[0]] >= 4;
+  }
+  const unique = new Set(sel);
+  if (unique.size !== sel.length) return false;
+  if (!sel.every(c => bankObj[c] >= 1)) return false;
+  const availCount = COLORS.filter(c => bankObj[c] > 0).length;
+  return sel.length === Math.min(3, availCount);
+}
+
+function handleAuthoritativePlayerAction(seatIdx, action) {
+  if (!masterState || masterState.gameOver || !action) return;
+  if (masterState.currentPlayerIdx !== seatIdx) return;
+
+  const player = masterState.players[seatIdx];
+
+  // Phase B: Player must resolve >10 token discard
+  if (masterState.awaitingActionType === 'DISCARD') {
+    if (action.kind !== 'DISCARD') return;
+    const ret = action.returnTokens || {};
+    let totalReturned = 0;
+    for (const c of ALL_TOKENS) {
+      const cnt = Number(ret[c] || 0);
+      if (cnt < 0 || cnt > player.tokens[c]) return;
+      totalReturned += cnt;
+    }
+    if (getTotalTokens(player) - totalReturned !== 10) return;
+
+    const animColors = [];
+    const parts = [];
+    for (const c of ALL_TOKENS) {
+      const cnt = Number(ret[c] || 0);
+      if (cnt > 0) {
+        player.tokens[c] -= cnt;
+        masterState.bank[c] += cnt;
+        parts.push(`${cnt} ${COLOR_META[c].name}`);
+        for (let k = 0; k < cnt; k++) animColors.push(c);
+      }
+    }
+    addMasterLog(`${player.name} returned excess gems (${parts.join(', ')}).`);
+    masterState.lastAnim = { seq: ++animSeqCounter, type: 'DISCARD_GEMS', seatIdx, colors: animColors };
+    masterState.awaitingActionType = null;
+    resolveAuthoritativeNobles(player);
+    return;
+  }
+
+  // Phase C: Player must choose 1 of multiple eligible Nobles
+  if (masterState.awaitingActionType === 'CHOOSE_NOBLE') {
+    if (action.kind !== 'CHOOSE_NOBLE') return;
+    const noble = masterState.pendingNobles.find(n => n.id === action.nobleId);
+    if (!noble) return;
+    masterState.awaitingActionType = null;
+    masterState.pendingNobles = [];
+    claimAuthoritativeNoble(player, noble);
+    finishAuthoritativeTurn(player);
+    return;
+  }
+
+  // Phase A: Normal Main Turn Action
+  if (action.kind === 'TAKE_GEMS') {
+    const gems = action.gems;
+    if (!isBankGemSelectionValid(masterState.bank, gems)) return;
+    const counts = {};
+    for (const c of gems) {
+      masterState.bank[c]--;
+      player.tokens[c]++;
+      counts[c] = (counts[c] || 0) + 1;
+    }
+    const summary = Object.entries(counts).map(([c, n]) => `${n} ${COLOR_META[c].name}`).join(', ');
+    addMasterLog(`${player.name} collected ${summary}.`);
+    masterState.lastAnim = { seq: ++animSeqCounter, type: 'TAKE_GEMS', seatIdx, colors: gems.slice() };
+    postAuthoritativeAction(player);
+  }
+  else if (action.kind === 'RESERVE') {
+    if (player.reserved.length >= 3) return;
+    const tier = Number(action.tier);
+    if (![1, 2, 3].includes(tier)) return;
+    let card = null;
+    let wasPublic = false;
+    const slotIdx = Number(action.slotIdx || 0);
+
+    if (action.source === 'market') {
+      if (slotIdx < 0 || slotIdx > 3) return;
+      card = masterState.market[tier][slotIdx];
+      if (!card) return;
+      wasPublic = true;
+      masterState.market[tier][slotIdx] = masterState.decks[tier].length > 0 ? masterState.decks[tier].shift() : null;
+    } else if (action.source === 'deck') {
+      if (masterState.decks[tier].length === 0) return;
+      card = masterState.decks[tier].shift();
+      wasPublic = false;
+    } else {
+      return;
+    }
+
+    player.reserved.push({ card, wasPublic });
+    let gotGold = false;
+    if (masterState.bank.gold > 0) {
+      masterState.bank.gold--;
+      player.tokens.gold++;
+      gotGold = true;
+    }
+
+    const goldTxt = gotGold ? ' (+1 Gold)' : '';
+    if (wasPublic) {
+      addMasterLog(`${player.name} reserved a Level ${roman(tier)} ${COLOR_META[card.bonus].name} card${goldTxt}.`);
+    } else {
+      addMasterLog(`${player.name} blind-reserved a Level ${roman(tier)} deck card${goldTxt}.`);
+    }
+    masterState.lastAnim = {
+      seq: ++animSeqCounter,
+      type: 'RESERVE_CARD',
+      seatIdx,
+      source: action.source,
+      tier,
+      slotIdx,
+      bonus: wasPublic ? card.bonus : null,
+      gotGold
+    };
+    postAuthoritativeAction(player);
+  }
+  else if (action.kind === 'BUY') {
+    let card = null;
+    const tier = Number(action.tier || 1);
+    const slotIdx = Number(action.slotIdx || 0);
+
+    if (action.source === 'market') {
+      if (![1, 2, 3].includes(tier) || slotIdx < 0 || slotIdx > 3) return;
+      card = masterState.market[tier][slotIdx];
+    } else if (action.source === 'reserved') {
+      if (!player.reserved[slotIdx]) return;
+      card = player.reserved[slotIdx].card;
+    }
+    if (!card) return;
+
+    const { canAfford, spend } = evaluatePurchase(player, card);
+    if (!canAfford) return;
+
+    const spentColors = [];
+    for (const c of ALL_TOKENS) {
+      player.tokens[c] -= spend[c];
+      masterState.bank[c] += spend[c];
+      for (let k = 0; k < spend[c]; k++) spentColors.push(c);
+    }
+
+    if (action.source === 'market') {
+      masterState.market[tier][slotIdx] = masterState.decks[tier].length > 0 ? masterState.decks[tier].shift() : null;
+    } else {
+      player.reserved.splice(slotIdx, 1);
+    }
+
+    player.cards.push(card);
+    const vpNote = card.vp > 0 ? ` (+${card.vp} VP)` : '';
+    addMasterLog(`${player.name} purchased a Level ${roman(card.tier)} ${COLOR_META[card.bonus].name} card${vpNote}${action.source === 'reserved' ? ' from reserve' : ''}.`);
+    masterState.lastAnim = {
+      seq: ++animSeqCounter,
+      type: 'BUY_CARD',
+      seatIdx,
+      source: action.source,
+      tier: card.tier,
+      slotIdx,
+      bonus: card.bonus,
+      spentColors
+    };
+    postAuthoritativeAction(player);
+  }
+}
+
+function isBotControlled(player) {
+  return player.isPermanentBot || player.tempBotControl;
+}
+
+function postAuthoritativeAction(player) {
+  if (getTotalTokens(player) > 10) {
+    if (!isBotControlled(player) && player.connected) {
+      masterState.awaitingActionType = 'DISCARD';
+      broadcastStateFromHost();
+      return;
+    } else {
+      botDiscardExcess(player);
+    }
+  }
+  resolveAuthoritativeNobles(player);
+}
+
+function resolveAuthoritativeNobles(player) {
+  const eligible = getEligibleNobles(masterState.nobles, player);
+  if (eligible.length === 1) {
+    claimAuthoritativeNoble(player, eligible[0]);
+    finishAuthoritativeTurn(player);
+  } else if (eligible.length > 1) {
+    if (!isBotControlled(player) && player.connected) {
+      masterState.awaitingActionType = 'CHOOSE_NOBLE';
+      masterState.pendingNobles = eligible;
+      broadcastStateFromHost();
+      return;
+    } else {
+      claimAuthoritativeNoble(player, eligible[0]);
+      finishAuthoritativeTurn(player);
+    }
+  } else {
+    finishAuthoritativeTurn(player);
+  }
+}
+
+function claimAuthoritativeNoble(player, noble) {
+  masterState.nobles = masterState.nobles.filter(n => n.id !== noble.id);
+  player.nobles.push(noble);
+  addMasterLog(`👑 Noble Visit! ${noble.name} joined ${player.name}'s court (+3 VP).`);
+  Sound.fanfare();
+}
+
+function finishAuthoritativeTurn(player) {
+  masterState.awaitingActionType = null;
+  masterState.pendingNobles = [];
+
+  if (!masterState.finalRoundTriggered && getPlayerVP(player) >= 15) {
+    masterState.finalRoundTriggered = true;
+    addMasterLog(`🔔 ${player.name} reached ${getPlayerVP(player)} VP! Finishing round for equal turns.`);
+    Sound.fanfare();
+  }
+
+  const nextIdx = (masterState.currentPlayerIdx + 1) % masterState.players.length;
+  if (nextIdx === masterState.firstPlayerIdx) {
+    if (masterState.finalRoundTriggered) {
+      masterState.gameOver = true;
+      broadcastStateFromHost();
+      return;
+    }
+    masterState.round++;
+  }
+
+  masterState.currentPlayerIdx = nextIdx;
+  broadcastStateFromHost();
+
+  const nextPlayer = masterState.players[nextIdx];
+  if (!nextPlayer.connected && !nextPlayer.isPermanentBot && !nextPlayer.tempBotControl) {
+    scheduleDisconnectBotCheck();
+  } else {
+    maybeTriggerBotTurn();
+  }
+}
+
+/* =========================================================================
+   6. BOT AI ENGINE (RUNS ON HOST / LOCAL)
+   ========================================================================= */
+function maybeTriggerBotTurn() {
+  if (net.mode === 'client' || !masterState || masterState.gameOver || masterState.awaitingActionType) return;
+  const active = masterState.players[masterState.currentPlayerIdx];
+  if (!isBotControlled(active)) return;
+
+  if (botTimer) clearTimeout(botTimer);
+  botTimer = setTimeout(() => {
+    runBotTurn(active);
+  }, 780);
+}
+
+function cardDeficit(player, card) {
+  const bonuses = getBonuses(player);
+  let missing = 0;
+  const perColorMissing = emptyGems(false);
+  for (const c of COLORS) {
+    const net = Math.max(0, card.cost[c] - bonuses[c]);
+    const short = Math.max(0, net - player.tokens[c]);
+    perColorMissing[c] = short;
+    missing += short;
+  }
+  return {
+    effectiveMissing: Math.max(0, missing - player.tokens.gold),
+    perColorMissing,
+    totalNetCost: COLORS.reduce((s, c) => s + Math.max(0, card.cost[c] - bonuses[c]), 0)
+  };
+}
+
+function nobleUtilityForBonus(player, bonusColor) {
+  const bonuses = getBonuses(player);
+  let score = 0;
+  for (const n of masterState.nobles) {
+    if (n.req[bonusColor] && bonuses[bonusColor] < n.req[bonusColor]) {
+      const still = Object.entries(n.req).reduce((s, [col, req]) => s + Math.max(0, req - bonuses[col]), 0);
+      score += 3.6 / Math.max(1, still);
+    }
+  }
+  return score;
+}
+
+function scoreCardForBot(bot, card, isFromReserve = false) {
+  const vpNow = getPlayerVP(bot);
+  const bonuses = getBonuses(bot);
+  const totalCards = bot.cards.length;
+  const { totalNetCost } = cardDeficit(bot, card);
+
+  let projectedVP = vpNow + card.vp;
+  const tempBonuses = { ...bonuses, [card.bonus]: bonuses[card.bonus] + 1 };
+  if (masterState.nobles.some(n => Object.entries(n.req).every(([c, r]) => tempBonuses[c] >= r))) {
+    projectedVP += 3;
+  }
+  if (projectedVP >= 15) return 500 + projectedVP * 10 - totalNetCost;
+
+  const engineWeight = totalCards < 6 ? 2.6 : (totalCards < 10 ? 1.4 : 0.45);
+  let marketDemand = 0;
+  for (const t of [1, 2, 3]) {
+    for (const mc of masterState.market[t]) {
+      if (mc && mc.cost[card.bonus] > bonuses[card.bonus]) marketDemand += 0.25;
+    }
+  }
+
+  let val = card.vp * 3.4 + engineWeight + marketDemand + nobleUtilityForBonus(bot, card.bonus);
+  val -= totalNetCost * 0.48;
+  if (isFromReserve) val += 0.65;
+
+  if (bot.style === 'noble') val += nobleUtilityForBonus(bot, card.bonus) * 0.85;
+  if (bot.style === 'engine' && card.tier === 1) val += 1.1;
+  if (bot.style === 'rush' && card.vp >= 3) val += 1.6;
+  return val;
+}
+
+function runBotTurn(bot) {
+  if (!masterState || masterState.gameOver) return;
+  const seatIdx = bot.id;
+  const diff = masterState.botDifficulty || 'standard';
+
+  const affordable = [];
+  for (const tier of [3, 2, 1]) {
+    masterState.market[tier].forEach((card, slotIdx) => {
+      if (!card) return;
+      const ev = evaluatePurchase(bot, card);
+      if (ev.canAfford) {
+        affordable.push({
+          source: 'market', tier, slotIdx, card,
+          score: scoreCardForBot(bot, card, false) - ev.goldNeeded * (diff === 'hard' ? 0.75 : 0.35)
+        });
+      }
+    });
+  }
+  bot.reserved.forEach((entry, slotIdx) => {
+    const ev = evaluatePurchase(bot, entry.card);
+    if (ev.canAfford) {
+      affordable.push({
+        source: 'reserved', tier: entry.card.tier, slotIdx, card: entry.card,
+        score: scoreCardForBot(bot, entry.card, true) - ev.goldNeeded * 0.35
+      });
+    }
+  });
+  affordable.sort((a, b) => b.score - a.score);
+
+  if (diff === 'easy' && affordable.length > 1 && Math.random() < 0.35) {
+    handleAuthoritativePlayerAction(seatIdx, { kind: 'BUY', source: affordable[1].source, tier: affordable[1].tier, slotIdx: affordable[1].slotIdx });
+    return;
+  }
+
+  if (affordable.length > 0 && (affordable[0].score >= 1.8 || getTotalTokens(bot) >= 9)) {
+    handleAuthoritativePlayerAction(seatIdx, { kind: 'BUY', source: affordable[0].source, tier: affordable[0].tier, slotIdx: affordable[0].slotIdx });
+    return;
+  }
+
+  // Hard mode denial reserve
+  if (diff === 'hard' && bot.reserved.length < 3) {
+    for (const opp of masterState.players) {
+      if (opp.id === bot.id) continue;
+      const oppVP = getPlayerVP(opp);
+      if (oppVP >= 10) {
+        for (const tier of [3, 2]) {
+          for (let s = 0; s < 4; s++) {
+            const c = masterState.market[tier][s];
+            if (c && c.vp >= 3 && oppVP + c.vp >= 15 && evaluatePurchase(opp, c).canAfford) {
+              handleAuthoritativePlayerAction(seatIdx, { kind: 'RESERVE', source: 'market', tier, slotIdx: s });
+              return;
+            }
+          }
+        }
+      }
+    }
+  }
+
+  const candidates = [];
+  bot.reserved.forEach(entry => {
+    const def = cardDeficit(bot, entry.card);
+    candidates.push({ card: entry.card, isReserved: true, def, val: scoreCardForBot(bot, entry.card, true) / (def.effectiveMissing + 1.2) });
+  });
+  for (const tier of [1, 2, 3]) {
+    masterState.market[tier].forEach((card, slotIdx) => {
+      if (!card) return;
+      const def = cardDeficit(bot, card);
+      candidates.push({ card, tier, slotIdx, isReserved: false, def, val: scoreCardForBot(bot, card, false) / (def.effectiveMissing + 1.35) });
+    });
+  }
+  candidates.sort((a, b) => b.val - a.val);
+
+  if (diff !== 'easy' && bot.reserved.length < 2 && masterState.bank.gold > 0 && getTotalTokens(bot) <= 9) {
+    const highPrize = candidates.find(c => !c.isReserved && c.card.vp >= 3 && c.def.effectiveMissing <= 2);
+    if (highPrize && Math.random() < (diff === 'hard' ? 0.8 : 0.45)) {
+      handleAuthoritativePlayerAction(seatIdx, { kind: 'RESERVE', source: 'market', tier: highPrize.tier, slotIdx: highPrize.slotIdx });
+      return;
+    }
+  }
+
+  const colorWeights = emptyGems(false);
+  candidates.slice(0, diff === 'easy' ? 2 : 4).forEach((t, rank) => {
+    const mult = (4 - rank) * t.val;
+    for (const c of COLORS) {
+      if (t.def.perColorMissing[c] > 0) colorWeights[c] += t.def.perColorMissing[c] * mult;
+    }
+  });
+  for (const c of COLORS) colorWeights[c] += masterState.bank[c] * 0.05;
+
+  const availColors = COLORS.filter(c => masterState.bank[c] > 0).sort((a, b) => colorWeights[b] - colorWeights[a]);
+  let bestSame = null;
+  for (const c of COLORS) {
+    if (masterState.bank[c] >= 4 && candidates[0] && candidates[0].def.perColorMissing[c] >= 2) {
+      if (!bestSame || colorWeights[c] > colorWeights[bestSame]) bestSame = c;
+    }
+  }
+
+  const diffPick = availColors.slice(0, Math.min(3, availColors.length));
+  const diffScore = diffPick.reduce((s, c) => s + colorWeights[c], 0);
+  const sameScore = bestSame ? colorWeights[bestSame] * 1.75 : -1;
+
+  if (bestSame && (sameScore > diffScore || getTotalTokens(bot) === 8)) {
+    handleAuthoritativePlayerAction(seatIdx, { kind: 'TAKE_GEMS', gems: [bestSame, bestSame] });
+    return;
+  }
+
+  if (diffPick.length > 0 && getTotalTokens(bot) < 10) {
+    handleAuthoritativePlayerAction(seatIdx, { kind: 'TAKE_GEMS', gems: diffPick });
+    return;
+  }
+
+  if (affordable.length > 0) {
+    handleAuthoritativePlayerAction(seatIdx, { kind: 'BUY', source: affordable[0].source, tier: affordable[0].tier, slotIdx: affordable[0].slotIdx });
+    return;
+  }
+
+  if (bot.reserved.length < 3) {
+    for (const tier of [2, 3, 1]) {
+      const idx = masterState.market[tier].findIndex(c => c !== null);
+      if (idx !== -1) {
+        handleAuthoritativePlayerAction(seatIdx, { kind: 'RESERVE', source: 'market', tier, slotIdx: idx });
+        return;
+      }
+      if (masterState.decks[tier].length > 0) {
+        handleAuthoritativePlayerAction(seatIdx, { kind: 'RESERVE', source: 'deck', tier, slotIdx: 0 });
+        return;
+      }
+    }
+  }
+
+  if (diffPick.length > 0) {
+    handleAuthoritativePlayerAction(seatIdx, { kind: 'TAKE_GEMS', gems: diffPick });
+  } else {
+    addMasterLog(`${bot.name} had no legal moves and passed.`);
+    finishAuthoritativeTurn(bot);
+  }
+}
+
+function botDiscardExcess(bot) {
+  const needed = emptyGems(false);
+  bot.reserved.forEach(r => {
+    const def = cardDeficit(bot, r.card);
+    for (const c of COLORS) needed[c] += def.perColorMissing[c] * 3;
+  });
+
+  const animColors = [];
+  while (getTotalTokens(bot) > 10) {
+    let worstColor = null;
+    let worstScore = Infinity;
+    for (const c of COLORS) {
+      if (bot.tokens[c] > 0) {
+        const sc = needed[c] - bot.tokens[c] * 0.5;
+        if (sc < worstScore) { worstScore = sc; worstColor = c; }
+      }
+    }
+    if (!worstColor) worstColor = 'gold';
+    bot.tokens[worstColor]--;
+    masterState.bank[worstColor]++;
+    animColors.push(worstColor);
+  }
+  if (animColors.length) {
+    addMasterLog(`${bot.name} returned ${animColors.length} excess gem(s).`);
+  }
+}
+
+/* =========================================================================
+   7. UI RENDERING (WORKS FROM SANITIZED `viewState` ON ALL PEERS)
+   ========================================================================= */
+function roman(n) { return n === 1 ? 'I' : (n === 2 ? 'II' : 'III'); }
+
+function isLocalTurnInteractive() {
+  if (!viewState || viewState.gameOver || viewState.awaitingActionType) return false;
+  return viewState.currentPlayerIdx === getLocalSeatIdx();
+}
+
+function renderCardHTML(card, viewerPlayer, extraAttrs = '') {
+  const ev = evaluatePurchase(viewerPlayer, card);
+  let affordClass = '';
+  if (isLocalTurnInteractive() && ev.canAfford) {
+    affordClass = ev.goldNeeded === 0 ? 'can-buy-direct' : 'can-buy-gold';
+  }
+
+  const costPips = COLORS
+    .filter(c => card.cost[c] > 0)
+    .map(c => `<div class="cost-pip gem-bg-${c}">${card.cost[c]}</div>`)
+    .join('');
+
+  return `
+    <div class="dev-card theme-${card.bonus} ${affordClass}" ${extraAttrs}>
+      <div class="card-header">
+        <div class="card-vp">${card.vp > 0 ? card.vp : ''}</div>
+        <div class="card-gem-icon">${gemSVG(card.bonus, 22)}</div>
+      </div>
+      <div class="card-costs">${costPips}</div>
+    </div>
+  `;
+}
+
+function renderHeldGemCircle(color, count, isLarge = false) {
+  // Per user request: ONLY show colored circle when count > 0; clean empty slot at 0
+  if (!count || count <= 0) return '';
+  const sizeCls = isLarge ? 'large' : '';
+  const stackCls = count >= 2 ? 'stacked' : '';
+  return `<div class="held-gem-circle ${sizeCls} ${stackCls} gem-bg-${color}">${count}</div>`;
+}
+
+function renderAll() {
+  if (!viewState) return;
+  const mySeat = getLocalSeatIdx();
+  const me = viewState.players[mySeat] || viewState.players[0];
+  const myBonuses = getBonuses(me);
+
+  updateTopNetUI();
+  document.getElementById('roundBadge').textContent = `Round ${viewState.round}`;
+  document.getElementById('modeBadge').textContent = viewState.difficultyLabel;
+  document.getElementById('finalRoundBadge').style.display = viewState.finalRoundTriggered ? 'inline-block' : 'none';
+  document.getElementById('hoverRuleLabel').textContent = viewState.hoverAllowed ? 'Hover Reserve: On' : 'Hover Reserve: Off';
+
+  const activePlayer = viewState.players[viewState.currentPlayerIdx];
+  document.getElementById('turnStatusLabel').textContent = viewState.gameOver
+    ? 'Match Complete'
+    : (viewState.currentPlayerIdx === mySeat ? '🟢 Your Turn' : `⏳ ${activePlayer.name}'s Turn`);
+
+  // Opponents (ordered clockwise starting after mySeat)
+  const opponentIndices = [];
+  for (let offset = 1; offset < viewState.players.length; offset++) {
+    opponentIndices.push((mySeat + offset) % viewState.players.length);
+  }
+
+  document.getElementById('opponentsContainer').innerHTML = opponentIndices.map(pIdx => {
+    const opp = viewState.players[pIdx];
+    const bonuses = getBonuses(opp);
+    const vp = getPlayerVP(opp);
+    const isTurn = !viewState.gameOver && viewState.currentPlayerIdx === pIdx;
+    const crown = viewState.firstPlayerIdx === pIdx ? '👑 ' : '';
+
+    let dotCls = 'online';
+    let subTag = opp.persona;
+    if (opp.isPermanentBot) { dotCls = 'bot'; }
+    else if (!opp.connected) {
+      dotCls = 'offline';
+      subTag = opp.tempBotControl ? 'Disconnected (AI Steward)' : 'Disconnected (Grace...)';
+    }
+
+    const statsCols = ALL_TOKENS.map(c => {
+      const bonusVal = c === 'gold' ? '★' : (bonuses[c] > 0 ? `+${bonuses[c]}` : '0');
+      return `
+        <div class="mini-stat opp-col-${c}">
+          <span class="bonus-box gem-bg-${c}" style="${c !== 'gold' && bonuses[c] === 0 ? 'opacity:0.42;' : ''}">${bonusVal}</span>
+          <div class="held-chip-slot">${renderHeldGemCircle(c, opp.tokens[c], false)}</div>
+        </div>
+      `;
+    }).join('');
+
+    const resBadges = opp.reserved.map((entry, rIdx) => {
+      const canInspect = viewState.hoverAllowed && entry.wasPublic && !entry.hidden;
+      const cls = `res-mini-card tier-${entry.tier} ${canInspect ? 'inspectable' : ''}`;
+      const dataAttr = canInspect
+        ? `data-seat="${pIdx}" data-ridx="${rIdx}"`
+        : `title="Level ${roman(entry.tier)} Reserved Card (Hidden)"`;
+      return `<div class="${cls}" ${dataAttr}>${roman(entry.tier)}</div>`;
+    }).join('');
+
+    const hostTakeoverBtn = (net.mode === 'host' && !opp.isPermanentBot && !opp.connected && !opp.tempBotControl)
+      ? `<button class="btn-ornate" style="padding:1px 6px; font-size:0.65rem;" onclick="forceImmediateBotTakeover(${pIdx})">Bot Takeover</button>`
+      : '';
+
+    return `
+      <div class="player-card ${isTurn ? 'active-turn' : ''}" id="oppCard-${pIdx}">
+        <div class="player-header">
+          <div>
+            <div class="player-name"><span class="conn-dot ${dotCls}"></span>${crown}${escapeHTML(opp.name)} ${hostTakeoverBtn}</div>
+            <div class="persona-tag">${escapeHTML(subTag)}</div>
+          </div>
+          <div class="vp-badge">${vp} <span>VP</span></div>
+        </div>
+        <div class="mini-stats-grid">${statsCols}</div>
+        <div class="player-footer-row">
+          <span>Cards: ${opp.cards.length} • Gems: ${getTotalTokens(opp)}/10${opp.nobles.length ? ` • 👑×${opp.nobles.length}` : ''}</span>
+          <div class="bot-reserves">${resBadges || '<span style="font-size:0.65rem;">0 Res</span>'}</div>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  // Bind hover tooltip on inspectable reserves (only active when hoverAllowed = true)
+  document.querySelectorAll('.res-mini-card.inspectable').forEach(el => {
+    el.addEventListener('mouseenter', e => {
+      const sIdx = Number(el.dataset.seat);
+      const rIdx = Number(el.dataset.ridx);
+      const entry = viewState.players[sIdx]?.reserved[rIdx];
+      if (!entry || entry.hidden) return;
+      const tip = document.getElementById('hoverCardTooltip');
+      tip.innerHTML = `<div style="width:128px; height:152px;">${renderCardHTML(entry.card, me)}</div>`;
+      tip.style.display = 'block';
+      positionTooltip(e);
+    });
+    el.addEventListener('mousemove', positionTooltip);
+    el.addEventListener('mouseleave', () => {
+      document.getElementById('hoverCardTooltip').style.display = 'none';
+    });
+  });
+
+  // Nobles
+  document.getElementById('nobleCountLabel').textContent = `${viewState.nobles.length} Available`;
+  document.getElementById('noblesContainer').innerHTML = viewState.nobles.map(noble => {
+    let missingTotal = 0;
+    const reqPips = Object.entries(noble.req).map(([col, cnt]) => {
+      const met = myBonuses[col] >= cnt;
+      missingTotal += Math.max(0, cnt - myBonuses[col]);
+      return `<div class="noble-req-pip gem-bg-${col} ${met ? 'met' : ''}">${cnt}</div>`;
+    }).join('');
+
+    return `
+      <div class="noble-tile ${missingTotal <= 2 ? 'close-claim' : ''}">
+        <div class="noble-top">
+          <div class="noble-vp">${noble.vp}</div>
+          <div class="noble-name" title="${escapeHTML(noble.name)}">${noble.crest} ${escapeHTML(noble.name)}</div>
+        </div>
+        <div class="noble-reqs">${reqPips}</div>
+      </div>
+    `;
+  }).join('') || '<div style="font-size:0.78rem; color:var(--muted); padding:10px;">All Nobles have joined courts.</div>';
+
+  // 3x4 Development Card Market
+  document.getElementById('marketContainer').innerHTML = [3, 2, 1].map(tier => {
+    const deckCnt = viewState.deckCounts[tier];
+    const dots = Array(tier).fill('<span class="deck-dot"></span>').join('');
+    const deckHTML = `
+      <div class="deck-card tier-${tier} ${deckCnt === 0 ? 'empty' : ''}" id="deckPile-${tier}" onclick="onDeckClick(${tier})">
+        <div class="deck-tier-title">Level ${roman(tier)}</div>
+        <div class="deck-dots">${dots}</div>
+        <div class="deck-count">${deckCnt} left</div>
+      </div>
+    `;
+
+    const slotsHTML = [0, 1, 2, 3].map(slotIdx => {
+      const card = viewState.market[tier][slotIdx];
+      if (!card) return `<div class="empty-slot" id="marketSlot-${tier}-${slotIdx}"></div>`;
+      return renderCardHTML(card, me, `id="marketSlot-${tier}-${slotIdx}" onclick="onMarketCardClick(${tier}, ${slotIdx})"`);
+    }).join('');
+
+    return `<div class="market-row">${deckHTML}${slotsHTML}</div>`;
+  }).join('');
+
+  // Royal Gem Bank Chips
+  if (!isLocalTurnInteractive() && stagedGems.length > 0) stagedGems = [];
+  const stagedMap = {};
+  stagedGems.forEach(c => stagedMap[c] = (stagedMap[c] || 0) + 1);
+
+  document.getElementById('bankChipsContainer').innerHTML = ALL_TOKENS.map(color => {
+    const rem = viewState.bank[color] - (stagedMap[color] || 0);
+    const isGold = color === 'gold';
+    const selectedCnt = stagedMap[color] || 0;
+    const disabled = isGold || (!isLocalTurnInteractive()) || (rem <= 0 && selectedCnt === 0);
+
+    return `
+      <div class="poker-chip chip-${color} ${disabled && selectedCnt === 0 ? 'disabled' : ''} ${selectedCnt > 0 ? 'selected-chip' : ''}"
+           id="bankChip-${color}"
+           onclick="onBankChipClick('${color}')"
+           title="${COLOR_META[color].name} (${viewState.bank[color]} in bank)">
+        <div class="chip-inner">${gemSVG(color, 23)}</div>
+        <div class="chip-count-badge">${rem}</div>
+        ${selectedCnt > 0 ? `<div class="chip-staged-badge">+${selectedCnt}</div>` : ''}
+      </div>
+    `;
+  }).join('');
+
+  const validGems = isBankGemSelectionValid(viewState.bank, stagedGems);
+  document.getElementById('clearGemsBtn').disabled = stagedGems.length === 0 || !isLocalTurnInteractive();
+  document.getElementById('confirmGemsBtn').disabled = !validGems || !isLocalTurnInteractive();
+
+  const stText = document.getElementById('stagingStatusText');
+  if (!isLocalTurnInteractive()) {
+    stText.textContent = viewState.gameOver
+      ? 'Match finished.'
+      : `Waiting for ${activePlayer.name} to complete their turn...`;
+  } else if (stagedGems.length === 0) {
+    stText.textContent = 'Your Turn: Click gem chips to collect, or click a card/deck to buy or reserve.';
+  } else {
+    const names = stagedGems.map(c => COLOR_META[c].name).join(' + ');
+    stText.textContent = validGems
+      ? `Ready to collect: ${names}`
+      : `Staged: ${names} — select remaining gem(s).`;
+  }
+
+  // Right Column: Local Player Guild Tableau
+  const humanPanel = document.getElementById('humanPanel');
+  humanPanel.style.borderColor = (!viewState.gameOver && viewState.currentPlayerIdx === mySeat)
+    ? 'var(--gold-bright)'
+    : 'var(--panel-border)';
+
+  document.getElementById('humanCrown').textContent = viewState.firstPlayerIdx === mySeat ? '👑 ' : '';
+  document.getElementById('humanNameLabel').textContent = `${me.name} (You)`;
+  document.getElementById('humanVpBadge').innerHTML = `${getPlayerVP(me)} <span>VP</span>`;
+  document.getElementById('humanTokenTotal').textContent = `${getTotalTokens(me)} / 10 Gems • ${me.cards.length} Cards`;
+
+  document.getElementById('humanTableauCols').innerHTML = ALL_TOKENS.map(c => {
+    const isGold = c === 'gold';
+    const bCount = isGold ? '★' : `+${myBonuses[c]}`;
+    return `
+      <div class="tableau-col" id="humanCol-${c}">
+        <div class="tableau-bonus-card gem-bg-${c}" style="${!isGold && myBonuses[c] === 0 ? 'opacity:0.48;' : ''}"
+             title="${isGold ? 'Gold Jokers' : COLOR_META[c].name + ' Discount'}">
+          <span>${bCount}</span>
+          <small>${isGold ? 'Joker' : 'Disc'}</small>
+        </div>
+        <div class="held-chip-slot" style="height:30px;">
+          ${renderHeldGemCircle(c, me.tokens[c], true)}
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  document.getElementById('humanNoblesRow').innerHTML = me.nobles.length > 0
+    ? `Court Nobles: ${me.nobles.map(n => `${n.crest} ${escapeHTML(n.name)} (+3)`).join(' • ')}`
+    : '';
+
+  document.getElementById('humanReserveCount').textContent = `${me.reserved.length} / 3`;
+  document.getElementById('humanReservedContainer').innerHTML = [0, 1, 2].map(i => {
+    const entry = me.reserved[i];
+    if (!entry) return `<div class="reserved-empty">Empty Slot</div>`;
+    return renderCardHTML(entry.card, me, `onclick="onReservedCardClick(${i})"`);
+  }).join('');
+
+  document.getElementById('logContainer').innerHTML = viewState.logs
+    .map(l => `<div class="log-entry">${escapeHTML(l)}</div>`)
+    .join('');
+}
+
+function positionTooltip(e) {
+  const tip = document.getElementById('hoverCardTooltip');
+  tip.style.left = Math.min(window.innerWidth - 150, e.clientX + 14) + 'px';
+  tip.style.top = Math.min(window.innerHeight - 175, e.clientY - 20) + 'px';
+}
+
+/* =========================================================================
+   8. INTERACTIVE CONTROLS & TURN MODALS
+   ========================================================================= */
+function openModal(id)  { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+function canStageGemColor(color) {
+  if (!viewState || viewState.bank[color] <= 0) return false;
+  if (stagedGems.length === 0) return true;
+  if (stagedGems.length === 1) {
+    if (stagedGems[0] === color) return viewState.bank[color] >= 4;
+    return true;
+  }
+  if (stagedGems.length === 2) {
+    if (stagedGems[0] === stagedGems[1]) return false;
+    if (stagedGems.includes(color)) return false;
+    return true;
+  }
+  return false;
+}
+
+function onBankChipClick(color) {
+  if (!isLocalTurnInteractive() || color === 'gold') return;
+  if (!canStageGemColor(color)) {
+    const idx = stagedGems.lastIndexOf(color);
+    if (idx !== -1) {
+      stagedGems.splice(idx, 1);
+      Sound.chip();
+      renderAll();
+    }
+    return;
+  }
+  stagedGems.push(color);
+  Sound.chip();
+  renderAll();
+}
+
+function confirmStagedGems() {
+  if (!isLocalTurnInteractive()) return;
+  if (!isBankGemSelectionValid(viewState.bank, stagedGems)) return;
+  const gemsToSend = stagedGems.slice();
+  stagedGems = [];
+  dispatchPlayerAction({ kind: 'TAKE_GEMS', gems: gemsToSend });
+}
+
+function onMarketCardClick(tier, slotIdx) {
+  if (!isLocalTurnInteractive()) return;
+  const card = viewState.market[tier][slotIdx];
+  if (!card) return;
+  stagedGems = [];
+  renderAll();
+  selectedModalAction = { source: 'market', tier, slotIdx, card };
+  populateCardActionModal();
+}
+
+function onReservedCardClick(slotIdx) {
+  if (!isLocalTurnInteractive()) return;
+  const me = viewState.players[getLocalSeatIdx()];
+  const entry = me.reserved[slotIdx];
+  if (!entry || entry.hidden) return;
+  stagedGems = [];
+  renderAll();
+  selectedModalAction = { source: 'reserved', tier: entry.card.tier, slotIdx, card: entry.card };
+  populateCardActionModal();
+}
+
+function onDeckClick(tier) {
+  if (!isLocalTurnInteractive()) return;
+  if (viewState.deckCounts[tier] === 0) return;
+  const me = viewState.players[getLocalSeatIdx()];
+  if (me.reserved.length >= 3) {
+    showToast('You already have the maximum of 3 reserved cards.');
+    return;
+  }
+  stagedGems = [];
+  selectedModalAction = { source: 'deck', tier, slotIdx: 0, card: null };
+
+  document.getElementById('cardModalTitle').textContent = `Blind-Reserve Level ${roman(tier)} Deck Card`;
+  document.getElementById('cardModalPreview').innerHTML = `
+    <div class="deck-card tier-${tier}" style="width:126px; height:150px; cursor:default;">
+      <div class="deck-tier-title">Level ${roman(tier)}</div>
+      <div class="deck-dots">${Array(tier).fill('<span class="deck-dot"></span>').join('')}</div>
+      <div class="deck-count">${viewState.deckCounts[tier]} left</div>
+    </div>
+  `;
+  const goldMsg = viewState.bank.gold > 0
+    ? 'Draw the top card privately into your hand and receive <strong>1 Gold Joker</strong>.'
+    : 'Draw the top card privately into your hand (0 Gold left in bank).';
+  document.getElementById('cardModalBreakdown').innerHTML = `<p>${goldMsg}</p>`;
+
+  const resBtn = document.getElementById('reserveCardBtn');
+  resBtn.style.display = 'inline-block';
+  resBtn.disabled = false;
+  resBtn.textContent = viewState.bank.gold > 0 ? 'Blind Reserve (+1 Gold)' : 'Blind Reserve (0 Gold)';
+  document.getElementById('buyCardBtn').style.display = 'none';
+  openModal('cardActionModal');
+}
+
+function populateCardActionModal() {
+  const me = viewState.players[getLocalSeatIdx()];
+  const { source, card } = selectedModalAction;
+  const ev = evaluatePurchase(me, card);
+  const bonuses = getBonuses(me);
+
+  document.getElementById('cardModalTitle').textContent =
+    `Level ${roman(card.tier)} ${COLOR_META[card.bonus].name} Card (${card.vp} VP)`;
+  document.getElementById('cardModalPreview').innerHTML = renderCardHTML(card, me);
+
+  const lines = [`<div><strong>Permanent Discount:</strong> +1 ${COLOR_META[card.bonus].name}</div>`];
+  const spendParts = ALL_TOKENS.filter(c => ev.spend[c] > 0).map(c => `${ev.spend[c]} ${COLOR_META[c].name}`);
+
+  if (ev.canAfford) {
+    lines.push(`<div style="margin-top:6px; color:var(--green-ok);"><strong>Gems to Spend:</strong> ${spendParts.length ? spendParts.join(', ') : 'Free (covered by discounts!)'}</div>`);
+  } else {
+    const missing = COLORS.filter(c => Math.max(0, card.cost[c] - bonuses[c]) > me.tokens[c])
+      .map(c => `${Math.max(0, card.cost[c] - bonuses[c]) - me.tokens[c]} ${COLOR_META[c].name}`);
+    lines.push(`<div style="margin-top:6px; color:var(--danger);"><strong>Need ${ev.goldNeeded - me.tokens.gold} more gem(s):</strong> ${missing.join(', ')}</div>`);
+  }
+  document.getElementById('cardModalBreakdown').innerHTML = lines.join('');
+
+  const resBtn = document.getElementById('reserveCardBtn');
+  if (source === 'market') {
+    resBtn.style.display = 'inline-block';
+    resBtn.disabled = me.reserved.length >= 3;
+    resBtn.textContent = me.reserved.length >= 3
+      ? 'Reserve Full (3/3)'
+      : (viewState.bank.gold > 0 ? 'Reserve (+1 Gold)' : 'Reserve (0 Gold)');
+  } else {
+    resBtn.style.display = 'none';
+  }
+
+  const buyBtn = document.getElementById('buyCardBtn');
+  buyBtn.style.display = 'inline-block';
+  buyBtn.disabled = !ev.canAfford;
+  openModal('cardActionModal');
+}
+
+// Synchronize Discard (>10) & Noble Choice Modals for active local seat
+let tempDiscardReturn = null;
+function syncClientTurnModals() {
+  if (!viewState) return;
+  const isMyTurn = viewState.currentPlayerIdx === getLocalSeatIdx();
+
+  if (isMyTurn && viewState.awaitingActionType === 'DISCARD') {
+    if (!document.getElementById('discardModal').classList.contains('open')) {
+      tempDiscardReturn = emptyGems(true);
+      renderDiscardModalState();
+      openModal('discardModal');
+    }
+  } else {
+    closeModal('discardModal');
+  }
+
+  if (isMyTurn && viewState.awaitingActionType === 'CHOOSE_NOBLE') {
+    if (!document.getElementById('nobleChoiceModal').classList.contains('open')) {
+      openNobleChoiceModal(viewState.eligibleNoblesForTurn || []);
+    }
+  } else {
+    closeModal('nobleChoiceModal');
+  }
+}
+
+function renderDiscardModalState() {
+  const me = viewState.players[getLocalSeatIdx()];
+  const currentTotal = getTotalTokens(me);
+  const returnedCount = ALL_TOKENS.reduce((s, c) => s + tempDiscardReturn[c], 0);
+  const netRemaining = currentTotal - returnedCount;
+  const needToDrop = netRemaining - 10;
+
+  document.getElementById('discardPromptText').innerHTML = needToDrop > 0
+    ? `You hold <strong>${currentTotal}</strong> gems. Click chips below to return <strong>${needToDrop}</strong> more gem(s) to the bank.`
+    : `Ready! Returning ${returnedCount} gem(s), leaving 10 gems.`;
+
+  document.getElementById('discardChipsGrid').innerHTML = ALL_TOKENS.map(color => {
+    if (me.tokens[color] === 0) return '';
+    const heldNow = me.tokens[color] - tempDiscardReturn[color];
+    const retNow = tempDiscardReturn[color];
+    return `
+      <div style="display:flex; flex-direction:column; align-items:center; gap:5px;">
+        <div class="poker-chip chip-${color} ${heldNow === 0 ? 'disabled' : ''}" onclick="toggleDiscardToken('${color}')">
+          <div class="chip-inner">${gemSVG(color, 22)}</div>
+          <div class="chip-count-badge">${heldNow}</div>
+          ${retNow > 0 ? `<div class="chip-staged-badge" style="background:#f87171;">-${retNow}</div>` : ''}
+        </div>
+        ${retNow > 0 ? `<button class="btn-ornate" style="padding:2px 7px; font-size:0.68rem;" onclick="undoDiscardToken('${color}')">Keep +1</button>` : ''}
+      </div>
+    `;
+  }).join('');
+
+  document.getElementById('confirmDiscardBtn').disabled = (netRemaining !== 10);
+}
+
+function toggleDiscardToken(color) {
+  const me = viewState.players[getLocalSeatIdx()];
+  const returnedCount = ALL_TOKENS.reduce((s, c) => s + tempDiscardReturn[c], 0);
+  if (getTotalTokens(me) - returnedCount <= 10) return;
+  if (me.tokens[color] - tempDiscardReturn[color] <= 0) return;
+  tempDiscardReturn[color]++;
+  Sound.chip();
+  renderDiscardModalState();
+}
+
+function undoDiscardToken(color) {
+  if (tempDiscardReturn[color] > 0) {
+    tempDiscardReturn[color]--;
+    Sound.chip();
+    renderDiscardModalState();
+  }
+}
+
+function openNobleChoiceModal(eligible) {
+  document.getElementById('nobleChoiceGrid').innerHTML = eligible.map(noble => {
+    const reqPips = Object.entries(noble.req)
+      .map(([col, cnt]) => `<div class="noble-req-pip gem-bg-${col} met">${cnt}</div>`)
+      .join('');
+    return `
+      <div class="noble-tile close-claim" style="cursor:pointer;" onclick="selectHumanNoble('${noble.id}')">
+        <div class="noble-top">
+          <div class="noble-vp">${noble.vp}</div>
+          <div class="noble-name">${noble.crest} ${escapeHTML(noble.name)}</div>
+        </div>
+        <div class="noble-reqs">${reqPips}</div>
+      </div>
+    `;
+  }).join('');
+  openModal('nobleChoiceModal');
+}
+
+function selectHumanNoble(nobleId) {
+  closeModal('nobleChoiceModal');
+  dispatchPlayerAction({ kind: 'CHOOSE_NOBLE', nobleId });
+}
+
+function showGameOverModal() {
+  Sound.fanfare();
+  const mySeat = getLocalSeatIdx();
+  const ranked = viewState.players.slice().sort((a, b) => {
+    const vpDiff = getPlayerVP(b) - getPlayerVP(a);
+    if (vpDiff !== 0) return vpDiff;
+    return a.cards.length - b.cards.length;
+  });
+
+  const top = ranked[0];
+  const topVP = getPlayerVP(top);
+  const coWinners = ranked.filter(p => getPlayerVP(p) === topVP && p.cards.length === top.cards.length);
+
+  document.getElementById('winnerHeadline').textContent = coWinners.length > 1
+    ? `Shared Victory! (${coWinners.map(w => w.name).join(' & ')})`
+    : (top.id === mySeat ? `🏆 Victory! You Rule the Guild!` : `👑 ${top.name} Wins the Match!`);
+
+  document.getElementById('standingsTable').innerHTML = `
+    <thead>
+      <tr><th>Rank</th><th>Merchant</th><th>Prestige</th><th>Cards (Tiebreak)</th><th>Nobles</th></tr>
+    </thead>
+    <tbody>
+      ${ranked.map((p, idx) => `
+        <tr style="${p.id === mySeat ? 'background:rgba(228,188,94,0.14); font-weight:700;' : ''}">
+          <td>#${idx + 1}</td>
+          <td>${escapeHTML(p.name)} ${p.id === mySeat ? '(You)' : ''}</td>
+          <td><strong>${getPlayerVP(p)} VP</strong></td>
+          <td>${p.cards.length} cards</td>
+          <td>${p.nobles.length}</td>
+        </tr>
+      `).join('')}
+    </tbody>
+  `;
+  openModal('gameOverModal');
+}
+
+/* =========================================================================
+   9. EVENT BINDINGS, INVITE LINK & URL `?room=XXXXX` AUTO-JOIN
+   ========================================================================= */
+function buildInviteLink(code) {
+  const url = new URL(window.location.href);
+  url.searchParams.set('room', code);
+  return url.toString();
+}
+
+function copyTextWithToast(txt, msg) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(() => showToast(msg)).catch(() => showToast(txt));
+  } else {
+    showToast(txt);
+  }
+}
+
+document.getElementById('clearGemsBtn').addEventListener('click', () => {
+  stagedGems = [];
+  Sound.chip();
+  renderAll();
+});
+
+document.getElementById('confirmGemsBtn').addEventListener('click', confirmStagedGems);
+document.getElementById('closeCardModalBtn').addEventListener('click', () => closeModal('cardActionModal'));
+
+document.getElementById('reserveCardBtn').addEventListener('click', () => {
+  if (!selectedModalAction) return;
+  closeModal('cardActionModal');
+  dispatchPlayerAction({
+    kind: 'RESERVE',
+    source: selectedModalAction.source,
+    tier: selectedModalAction.tier,
+    slotIdx: selectedModalAction.slotIdx
+  });
+});
+
+document.getElementById('buyCardBtn').addEventListener('click', () => {
+  if (!selectedModalAction) return;
+  closeModal('cardActionModal');
+  dispatchPlayerAction({
+    kind: 'BUY',
+    source: selectedModalAction.source,
+    tier: selectedModalAction.tier,
+    slotIdx: selectedModalAction.slotIdx
+  });
+});
+
+document.getElementById('confirmDiscardBtn').addEventListener('click', () => {
+  closeModal('discardModal');
+  dispatchPlayerAction({ kind: 'DISCARD', returnTokens: { ...tempDiscardReturn } });
+});
+
+document.getElementById('soundToggleBtn').addEventListener('click', e => {
+  Sound.enabled = !Sound.enabled;
+  e.currentTarget.textContent = Sound.enabled ? '🔊 Sound: On' : '🔇 Sound: Off';
+  if (Sound.enabled) Sound.chip();
+});
+
+document.getElementById('rulesBtn').addEventListener('click', () => openModal('rulesModal'));
+document.getElementById('menuBtn').addEventListener('click', () => openModal('menuModal'));
+document.getElementById('closeMenuModalBtn').addEventListener('click', () => closeModal('menuModal'));
+document.getElementById('playAgainBtn').addEventListener('click', () => {
+  closeModal('gameOverModal');
+  openModal('menuModal');
+});
+
+document.getElementById('copyRoomTopBtn').addEventListener('click', () => {
+  if (net.roomCode) copyTextWithToast(buildInviteLink(net.roomCode), `Invite link copied (Room ${net.roomCode})!`);
+});
+
+// Menu Mode Tabs
+function switchMenuTab(tab) {
+  document.querySelectorAll('#modeTabGroup .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  document.getElementById('tabLocalSection').style.display = tab === 'local' ? 'block' : 'none';
+  document.getElementById('tabHostSection').style.display  = tab === 'host'  ? 'block' : 'none';
+  document.getElementById('tabJoinSection').style.display  = tab === 'join'  ? 'block' : 'none';
+}
+
+document.querySelectorAll('#modeTabGroup .seg-btn').forEach(btn => {
+  btn.addEventListener('click', () => switchMenuTab(btn.dataset.tab));
+});
+
+// Local Segmented Controls
+document.querySelectorAll('#botCountGroup .seg-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#botCountGroup .seg-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  });
+});
+
+document.querySelectorAll('#diffGroup .seg-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#diffGroup .seg-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('localHoverRow').style.display = btn.dataset.diff === 'hard' ? 'none' : 'block';
+  });
+});
+
+document.querySelectorAll('#localHoverGroup .seg-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#localHoverGroup .seg-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  });
+});
+
+document.getElementById('startLocalBtn').addEventListener('click', () => {
+  localConfig.botCount = Number(document.querySelector('#botCountGroup .seg-btn.active').dataset.bots);
+  localConfig.difficulty = document.querySelector('#diffGroup .seg-btn.active').dataset.diff;
+  localConfig.hoverReveal = document.querySelector('#localHoverGroup .seg-btn.active').dataset.hover === 'on';
+  closeModal('menuModal');
+  Sound.card();
+  startLocalMatch();
+});
+
+// Host Online Lobby Controls
+document.getElementById('createRoomBtn').addEventListener('click', () => openHostRoom(0));
+
+document.getElementById('copyCodeBtn').addEventListener('click', () => {
+  if (net.roomCode) copyTextWithToast(net.roomCode, `Room code ${net.roomCode} copied!`);
+});
+
+document.getElementById('copyInviteBtn').addEventListener('click', () => {
+  if (net.roomCode) copyTextWithToast(buildInviteLink(net.roomCode), 'Invite link copied to clipboard!');
+});
+
+document.getElementById('addLobbyBotBtn').addEventListener('click', () => {
+  if (net.lobbySeats.length >= 4) return;
+  const usedNames = new Set(net.lobbySeats.map(s => s.name));
+  const prof = BOT_PROFILES.find(b => !usedNames.has(b.name)) || BOT_PROFILES[0];
+  net.lobbySeats.push({ type: 'bot', name: prof.name, botProfile: prof, connected: true });
+  renderHostLobbySeats();
+  broadcastLobbyState();
+});
+
+document.getElementById('onlineBotDiffBtn').addEventListener('click', e => {
+  const order = ['easy', 'standard', 'hard'];
+  const next = order[(order.indexOf(net.onlineDifficulty) + 1) % order.length];
+  net.onlineDifficulty = next;
+  e.currentTarget.textContent = `Bot AI: ${next.charAt(0).toUpperCase() + next.slice(1)}`;
+});
+
+document.querySelectorAll('#onlineHoverGroup .seg-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#onlineHoverGroup .seg-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    net.onlineHoverReveal = btn.dataset.hover === 'on';
+    broadcastLobbyState();
+  });
+});
+
+document.getElementById('closeRoomBtn').addEventListener('click', () => {
+  teardownNetwork();
+  document.getElementById('hostPreCreateBox').style.display = 'block';
+  document.getElementById('hostLobbyBox').style.display = 'none';
+});
+
+document.getElementById('hostStartMatchBtn').addEventListener('click', () => {
+  Sound.card();
+  startHostedOnlineMatch();
+});
+
+// Client Join Controls
+document.getElementById('connectJoinBtn').addEventListener('click', () => {
+  joinOnlineRoom(document.getElementById('joinCodeInput').value);
+});
+
+document.getElementById('leaveJoinBtn').addEventListener('click', () => {
+  teardownNetwork();
+  document.getElementById('clientLobbyStatus').textContent = 'Disconnected.';
+  document.getElementById('clientSeatList').innerHTML = '';
+  document.getElementById('connectJoinBtn').disabled = false;
+  document.getElementById('leaveJoinBtn').style.display = 'none';
+});
+
+document.getElementById('playerNameInput').addEventListener('input', () => {
+  localStorage.setItem('splendor_player_name', getPlayerDisplayName());
+  if (net.mode === 'host' && net.lobbySeats[0]) {
+    renderHostLobbySeats();
+    broadcastLobbyState();
+  }
+});
+
+// Boot Sequence: Restore saved player name, deal default background table, and check `?room=XXXXX`
+(function boot() {
+  const savedName = localStorage.getItem('splendor_player_name');
+  if (savedName) document.getElementById('playerNameInput').value = savedName;
+
+  startLocalMatch();
+
+  const params = new URLSearchParams(window.location.search);
+  const urlRoom = params.get('room');
+  if (urlRoom) {
+    const clean = urlRoom.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
+    if (clean.length === 5) {
+      document.getElementById('joinCodeInput').value = clean;
+      switchMenuTab('join');
+      openModal('menuModal');
+      joinOnlineRoom(clean);
+    }
+  }
+})();
+</script>
+</body>
+</html>
