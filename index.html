@@ -52,6 +52,7 @@
     outline: none;
   }
 
+  input { user-select: text; }
   button { cursor: pointer; border: none; }
 
   /* Top Bar */
@@ -343,7 +344,7 @@
     color: var(--muted);
   }
 
-  /* Opponent & Human Mini/Tableau Chip Stacks (Colored Circle ONLY when tokens > 0) */
+  /* Opponent & Human Mini/Tableau Chip Stacks */
   .mini-stats-grid {
     display: grid;
     grid-template-columns: repeat(6, 1fr);
@@ -459,7 +460,7 @@
     filter: drop-shadow(0 12px 24px rgba(0,0,0,0.78));
   }
 
-  /* Center Column: Nobles + Market + Gem Bank fit cleanly in 100vh */
+  /* Center Column: Nobles + Market + Gem Bank */
   .nobles-panel { flex: 0 0 auto; }
   .market-panel {
     flex: 1 1 auto;
@@ -533,7 +534,6 @@
     align-items: center;
   }
 
-  /* Enlarged Noble Requirement Pips */
   .noble-req-pip {
     width: 27px;
     height: 30px;
@@ -715,7 +715,6 @@
     align-content: flex-start;
   }
 
-  /* Enlarged Cost Badges */
   .cost-pip {
     width: 27px;
     height: 27px;
@@ -738,7 +737,7 @@
     background: rgba(0,0,0,0.18);
   }
 
-  /* Distinct Pearlescent Alabaster Diamond vs Obsidian Onyx Themes */
+  /* Pearlescent Alabaster Diamond vs Obsidian Onyx Themes */
   .theme-white {
     background:
       radial-gradient(circle at 75% 40%, rgba(255,255,255,0.95), rgba(241,245,249,0.5) 55%, transparent 75%),
@@ -1020,7 +1019,10 @@
     font-size: 0.92rem;
   }
 
-  .text-input:focus { border-color: var(--gold-bright); }
+  .text-input:focus {
+    border-color: var(--gold-bright);
+    box-shadow: 0 0 0 2px rgba(250, 224, 140, 0.2);
+  }
 
   .seg-group { display: flex; gap: 7px; flex-wrap: wrap; }
 
@@ -1299,7 +1301,7 @@
     </div>
 
     <div class="form-row">
-      <label>Your Merchant Name</label>
+      <label>Your Merchant Name (Syncs live with room)</label>
       <input type="text" id="playerNameInput" class="text-input" maxlength="18" value="Guild Master" placeholder="Enter your display name" />
     </div>
 
@@ -1767,7 +1769,7 @@ function playActionAnimation(anim) {
    3. MULTIPLAYER SESSION & PEERJS HOST-AUTHORITATIVE ARCHITECTURE
    ========================================================================= */
 const PEER_PREFIX = 'splendor-room-';
-const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // Excludes O, 0, I, 1
+const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 function getOrCreateSessionToken() {
   let tok = sessionStorage.getItem('splendor_session_tok');
@@ -1780,17 +1782,16 @@ function getOrCreateSessionToken() {
 
 const MY_SESSION_TOKEN = getOrCreateSessionToken();
 
-// Net state: mode = 'local' | 'host' | 'client'
 const net = {
   mode: 'local',
-  inOnlineLobby: false,    // Explicitly tracks whether Host is waiting in lobby vs. active online match
+  inOnlineLobby: false,
   peer: null,
   roomCode: '',
-  hostConn: null,          // Used by Client
-  clientConns: new Map(),  // peerId -> { conn, seatIdx, sessionToken, name } (Used by Host)
-  lobbySeats: [],          // Host lobby seat array
+  hostConn: null,
+  clientConns: new Map(),
+  lobbySeats: [],
   onlineDifficulty: 'standard',
-  onlineHoverReveal: false, // Default OFF
+  onlineHoverReveal: false,
   myClientSeatIdx: 0,
   disconnectGraceTimer: null
 };
@@ -1805,7 +1806,7 @@ function generateRoomCode() {
 
 function getPlayerDisplayName() {
   const raw = (document.getElementById('playerNameInput').value || '').trim();
-  return raw || 'Merchant';
+  return raw.slice(0, 18) || 'Merchant';
 }
 
 function teardownNetwork() {
@@ -1856,7 +1857,7 @@ function openHostRoom(attempt = 0) {
   if (botTimer) clearTimeout(botTimer);
 
   net.mode = 'host';
-  net.inOnlineLobby = true; // Prevents background local game from rejecting joining players!
+  net.inOnlineLobby = true;
   const code = generateRoomCode();
   net.roomCode = code;
 
@@ -1896,7 +1897,6 @@ function returnHostToLobbyForRematch() {
   if (net.mode !== 'host') return;
   if (botTimer) clearTimeout(botTimer);
   net.inOnlineLobby = true;
-  // Remove any disconnected human seats that never came back
   net.lobbySeats = net.lobbySeats.filter(s => s.type !== 'human' || Array.from(net.clientConns.values()).some(c => c.sessionToken === s.sessionToken));
   updateTopNetUI();
   renderHostLobbySeats();
@@ -1911,6 +1911,23 @@ function setupHostIncomingConnection(conn) {
 
     if (msg.type === 'HELLO') {
       handleClientHello(conn, msg);
+    } else if (msg.type === 'UPDATE_NAME') {
+      const meta = net.clientConns.get(conn.peer);
+      if (!meta) return;
+      const newName = String(msg.name || 'Merchant').trim().slice(0, 18) || 'Merchant';
+      meta.name = newName;
+
+      const lobbySeat = net.lobbySeats.find(s => s.sessionToken === meta.sessionToken);
+      if (lobbySeat) {
+        lobbySeat.name = newName;
+        renderHostLobbySeats();
+        broadcastLobbyState();
+      }
+
+      if (!net.inOnlineLobby && masterState && masterState.players[meta.seatIdx]) {
+        masterState.players[meta.seatIdx].name = newName;
+        broadcastStateFromHost();
+      }
     } else if (msg.type === 'ACTION') {
       const meta = net.clientConns.get(conn.peer);
       if (!meta || net.inOnlineLobby || !masterState) return;
@@ -1927,10 +1944,10 @@ function setupHostIncomingConnection(conn) {
 }
 
 function handleClientHello(conn, msg) {
-  const cleanName = String(msg.name || 'Guest Merchant').slice(0, 18);
+  const cleanName = String(msg.name || 'Guest Merchant').trim().slice(0, 18) || 'Guest Merchant';
   const sTok = String(msg.sessionToken || '');
 
-  // Case 1: Online match has ACTUALLY started (!net.inOnlineLobby) -> Option A Seamless Rejoin
+  // Case 1: Active online match -> Option A Seamless Rejoin
   if (!net.inOnlineLobby && masterState && !masterState.gameOver && masterState.isOnlineMatch) {
     const existingSeat = masterState.players.findIndex(p => p.sessionToken && p.sessionToken === sTok);
     if (existingSeat !== -1) {
@@ -1940,6 +1957,10 @@ function handleClientHello(conn, msg) {
       p.peerId = conn.peer;
       p.name = cleanName || p.name;
       net.clientConns.set(conn.peer, { conn, seatIdx: existingSeat, sessionToken: sTok, name: p.name });
+
+      // Keep lobbySeat name aligned too
+      const ls = net.lobbySeats.find(s => s.sessionToken === sTok);
+      if (ls) ls.name = p.name;
 
       if (net.disconnectGraceTimer) {
         clearTimeout(net.disconnectGraceTimer);
@@ -1958,12 +1979,11 @@ function handleClientHello(conn, msg) {
     return;
   }
 
-  // If online match finished and Host hasn't returned to lobby yet, automatically reopen lobby
   if (!net.inOnlineLobby && masterState && masterState.gameOver) {
     net.inOnlineLobby = true;
   }
 
-  // Case 2: Host is in the Online Room Lobby -> Seat the joining player!
+  // Case 2: Lobby Join
   let seatIdx = net.lobbySeats.findIndex(s => s.sessionToken && s.sessionToken === sTok);
   if (seatIdx !== -1) {
     net.lobbySeats[seatIdx].peerId = conn.peer;
@@ -1971,7 +1991,6 @@ function handleClientHello(conn, msg) {
     net.lobbySeats[seatIdx].connected = true;
   } else {
     if (net.lobbySeats.length >= 4) {
-      // Replace an AI bot slot automatically if one exists
       const botIdx = net.lobbySeats.findIndex(s => s.type === 'bot');
       if (botIdx !== -1) {
         net.lobbySeats.splice(botIdx, 1);
@@ -2013,7 +2032,6 @@ function handleClientDisconnect(peerId) {
     return;
   }
 
-  // Option A: Mid-match disconnect -> mark offline, start 8s grace period before temporary AI takeover
   const p = masterState.players[meta.seatIdx];
   if (!p || p.isPermanentBot) return;
   p.connected = false;
@@ -2124,6 +2142,8 @@ function joinOnlineRoom(rawCode) {
     return;
   }
 
+  localStorage.setItem('splendor_player_name', getPlayerDisplayName());
+
   teardownNetwork();
   if (botTimer) clearTimeout(botTimer);
   net.mode = 'client';
@@ -2131,7 +2151,7 @@ function joinOnlineRoom(rawCode) {
   updateTopNetUI();
 
   const statusEl = document.getElementById('clientLobbyStatus');
-  statusEl.textContent = `Connecting to room ${code}...`;
+  statusEl.textContent = `Connecting to room ${code} as "${getPlayerDisplayName()}"...`;
   document.getElementById('connectJoinBtn').disabled = true;
   document.getElementById('leaveJoinBtn').style.display = 'inline-block';
 
@@ -2181,7 +2201,8 @@ function handleClientIncomingData(msg) {
 
   if (msg.type === 'JOIN_REJECTED') {
     const reason = msg.reason || 'Unable to join room.';
-    teardownNetwork(); // Set mode to 'local' BEFORE close event fires so we don't overwrite the specific rejection message
+    sessionStorage.removeItem('splendor_last_joined_room');
+    teardownNetwork();
     document.getElementById('clientLobbyStatus').textContent = `Join declined: ${reason}`;
     showToast(reason);
     document.getElementById('connectJoinBtn').disabled = false;
@@ -2191,13 +2212,14 @@ function handleClientIncomingData(msg) {
 
   if (msg.type === 'JOIN_ACCEPTED') {
     net.myClientSeatIdx = msg.seatIdx;
+    sessionStorage.setItem('splendor_last_joined_room', msg.roomCode);
     updateTopNetUI();
     Sound.gold();
     if (msg.inProgress) {
       closeModal('menuModal');
       showToast('Rejoined match in progress!');
     } else {
-      showToast(`Joined Room ${msg.roomCode}! Waiting for Host to start.`);
+      showToast(`Joined Room ${msg.roomCode} as ${getPlayerDisplayName()}!`);
     }
     return;
   }
@@ -2208,7 +2230,7 @@ function handleClientIncomingData(msg) {
     switchMenuTab('join');
     openModal('menuModal');
     document.getElementById('clientLobbyStatus').textContent =
-      `In Room ${msg.roomCode} Lobby (Hover Inspect: ${msg.hoverAllowed ? 'Allowed' : 'Off'}). Waiting for Host to start...`;
+      `In Room ${msg.roomCode} Lobby (Hover Inspect: ${msg.hoverAllowed ? 'Allowed' : 'Off'}). You can still edit your Merchant Name above while waiting!`;
     document.getElementById('clientSeatList').innerHTML = msg.seats.map(s => `
       <div class="seat-row">
         <div><strong>#${s.idx + 1} ${escapeHTML(s.name)}</strong> ${s.idx === net.myClientSeatIdx ? '<span style="color:var(--green-ok);">(You)</span>' : ''}</div>
@@ -2238,7 +2260,7 @@ function handleClientIncomingData(msg) {
 let localConfig = {
   botCount: 2,
   difficulty: 'standard',
-  hoverReveal: false // Default OFF
+  hoverReveal: false
 };
 
 let masterState = null;
@@ -2254,7 +2276,7 @@ function getLocalSeatIdx() {
 
 function shuffle(arr) {
   const a = arr.slice();
-  for (let i = 0; i < 5; i++) { // extra thorough Fisher-Yates pass
+  for (let i = 0; i < 5; i++) {
     for (let j = a.length - 1; j > 0; j--) {
       const k = Math.floor(Math.random() * (j + 1));
       [a[j], a[k]] = [a[k], a[j]];
@@ -2427,7 +2449,7 @@ function startHostedOnlineMatch() {
   if (net.mode !== 'host' || net.lobbySeats.length < 2) return;
   if (botTimer) clearTimeout(botTimer);
 
-  net.inOnlineLobby = false; // Online match is now genuinely active!
+  net.inOnlineLobby = false;
   net.lobbySeats[0].name = getPlayerDisplayName();
   const seatDefs = net.lobbySeats.map(s => {
     if (s.type === 'bot') {
@@ -3562,7 +3584,7 @@ function showGameOverModal() {
 }
 
 /* =========================================================================
-   9. EVENT BINDINGS, INVITE LINK & URL `?room=XXXXX` AUTO-JOIN
+   9. EVENT BINDINGS, LIVE NAME SYNC & URL `?room=XXXXX` FLOW
    ========================================================================= */
 function buildInviteLink(code) {
   const url = new URL(window.location.href);
@@ -3731,6 +3753,7 @@ document.getElementById('connectJoinBtn').addEventListener('click', () => {
 });
 
 document.getElementById('leaveJoinBtn').addEventListener('click', () => {
+  sessionStorage.removeItem('splendor_last_joined_room');
   teardownNetwork();
   document.getElementById('clientLobbyStatus').textContent = 'Disconnected.';
   document.getElementById('clientSeatList').innerHTML = '';
@@ -3738,11 +3761,48 @@ document.getElementById('leaveJoinBtn').addEventListener('click', () => {
   document.getElementById('leaveJoinBtn').style.display = 'none';
 });
 
+// Live Name Sync across Local, Host, and Connected Clients
+let nameSyncTimer = null;
 document.getElementById('playerNameInput').addEventListener('input', () => {
-  localStorage.setItem('splendor_player_name', getPlayerDisplayName());
-  if (net.mode === 'host' && net.lobbySeats[0]) {
-    renderHostLobbySeats();
-    broadcastLobbyState();
+  const newName = getPlayerDisplayName();
+  localStorage.setItem('splendor_player_name', newName);
+
+  if (net.mode === 'local' && masterState && masterState.players[0]) {
+    masterState.players[0].name = newName;
+    broadcastStateFromHost();
+  } else if (net.mode === 'host') {
+    if (net.lobbySeats[0]) {
+      net.lobbySeats[0].name = newName;
+      renderHostLobbySeats();
+      broadcastLobbyState();
+    }
+    if (!net.inOnlineLobby && masterState && masterState.players[0]) {
+      masterState.players[0].name = newName;
+      broadcastStateFromHost();
+    }
+  } else if (net.mode === 'client' && net.hostConn && net.hostConn.open) {
+    clearTimeout(nameSyncTimer);
+    nameSyncTimer = setTimeout(() => {
+      if (net.hostConn && net.hostConn.open) {
+        net.hostConn.send({ type: 'UPDATE_NAME', name: getPlayerDisplayName() });
+      }
+    }, 200);
+  }
+});
+
+// Press Enter in name or room code input to join immediately
+document.getElementById('playerNameInput').addEventListener('keydown', e => {
+  const joinTabOpen = document.getElementById('tabJoinSection').style.display !== 'none';
+  const notConnectedYet = net.mode !== 'client' || !net.hostConn || !net.hostConn.open;
+  if (e.key === 'Enter' && joinTabOpen && notConnectedYet) {
+    const codeVal = document.getElementById('joinCodeInput').value.trim();
+    if (codeVal.length === 5) joinOnlineRoom(codeVal);
+  }
+});
+
+document.getElementById('joinCodeInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    joinOnlineRoom(document.getElementById('joinCodeInput').value);
   }
 });
 
@@ -3760,7 +3820,20 @@ document.getElementById('playerNameInput').addEventListener('input', () => {
       document.getElementById('joinCodeInput').value = clean;
       switchMenuTab('join');
       openModal('menuModal');
-      joinOnlineRoom(clean);
+
+      // Only auto-connect without prompting if refreshing a room already joined in this tab
+      const previouslyJoinedRoom = sessionStorage.getItem('splendor_last_joined_room');
+      if (previouslyJoinedRoom === clean && savedName) {
+        joinOnlineRoom(clean);
+      } else {
+        document.getElementById('clientLobbyStatus').textContent =
+          `Invite code ${clean} loaded! Enter your Merchant Name above and click Join Room.`;
+        setTimeout(() => {
+          const nameInput = document.getElementById('playerNameInput');
+          nameInput.focus();
+          nameInput.select();
+        }, 60);
+      }
     }
   }
 })();
